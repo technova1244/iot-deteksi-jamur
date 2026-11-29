@@ -565,7 +565,6 @@ tbody tr:hover {
 
             <div class="sensor-cards">
 
-                <!-- SUHU -->
                 <div class="sensor-card">
                     <div class="sensor-icon">🌡️</div>
                     <div class="sensor-label">Suhu Udara</div>
@@ -574,7 +573,6 @@ tbody tr:hover {
                     <div class="sensor-state info" id="suhuKondisi">Menunggu data...</div>
                 </div>
 
-                <!-- KELEMBAPAN UDARA -->
                 <div class="sensor-card">
                     <div class="sensor-icon">💧</div>
                     <div class="sensor-label">Kelembapan Udara</div>
@@ -583,7 +581,6 @@ tbody tr:hover {
                     <div class="sensor-state info" id="udaraKondisi">Menunggu data...</div>
                 </div>
 
-                <!-- KELEMBAPAN TANAH -->
                 <div class="sensor-card">
                     <div class="sensor-icon">🌱</div>
                     <div class="sensor-label">Kelembapan Tanah</div>
@@ -592,7 +589,6 @@ tbody tr:hover {
                     <div class="sensor-state info" id="tanahKondisi">Menunggu data...</div>
                 </div>
 
-                <!-- MQ135 -->
                 <div class="sensor-card">
                     <div class="sensor-icon">〰️</div>
                     <div class="sensor-label">Respons Gas MQ-135</div>
@@ -610,7 +606,6 @@ tbody tr:hover {
 
         </div>
 
-        <!-- STATUS KESELURUHAN -->
         <div class="hero-bottom">
 
             <div>
@@ -637,7 +632,6 @@ tbody tr:hover {
     <!-- GRAFIK DAN PANEL SENSOR -->
     <section class="content-grid" id="grafik">
 
-        <!-- GRAFIK -->
         <div class="card">
 
             <div class="card-header">
@@ -654,7 +648,6 @@ tbody tr:hover {
 
         </div>
 
-        <!-- PANEL SENSOR -->
         <div class="card" id="sensor">
 
             <div class="card-header">
@@ -724,6 +717,12 @@ tbody tr:hover {
                 <h3>📋 Riwayat Data Sensor</h3>
                 <p>Riwayat pembacaan sensor yang tersimpan di Supabase</p>
             </div>
+
+            <!-- TOMBOL DOWNLOAD CSV -->
+            <button id="downloadCSV" class="badge"
+                style="border:none; cursor:pointer; font-family:Inter,sans-serif;">
+                ⬇ Download CSV
+            </button>
         </div>
 
         <div class="table-wrapper">

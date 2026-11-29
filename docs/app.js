@@ -427,10 +427,6 @@ function loadLatestData(data) {
     const mqADC = terbaru.mq135_adc;
     const mqRespons = terbaru.mq135_respon_persen;
 
-    // ======================================
-    // NILAI UTAMA SENSOR
-    // ======================================
-
     if (el("suhu")) {
         el("suhu").textContent =
             suhu === null ? "-- °C" : suhu.toFixed(1) + " °C";
@@ -453,25 +449,15 @@ function loadLatestData(data) {
                 : mqRespons.toFixed(1) + " %";
     }
 
-    // ======================================
-    // ANALISIS SETIAP SENSOR
-    // ======================================
-
     const hasilSuhu = analisisSuhu(suhu);
     const hasilUdara = analisisUdara(udara);
     const hasilTanah = analisisTanah(tanah);
     const hasilGas = analisisGas(mqRespons);
 
-    // STATUS DI BAWAH ANGKA KARTU UTAMA
-
     tampilkanStatusKartu("suhuKondisi", hasilSuhu);
     tampilkanStatusKartu("udaraKondisi", hasilUdara);
     tampilkanStatusKartu("tanahKondisi", hasilTanah);
     tampilkanStatusKartu("gasKondisi", hasilGas);
-
-    // ======================================
-    // PANEL KONDISI SENSOR
-    // ======================================
 
     if (el("suhuStatus")) {
         el("suhuStatus").textContent =
@@ -495,8 +481,6 @@ function loadLatestData(data) {
                 : "ADC: " + mqADC.toFixed(0);
     }
 
-    // KETERANGAN PANEL
-
     if (el("suhuStatusDetail")) {
         el("suhuStatusDetail").textContent =
             hasilSuhu.status + " — " + hasilSuhu.keterangan;
@@ -517,10 +501,6 @@ function loadLatestData(data) {
             hasilGas.status + " — " + hasilGas.keterangan;
     }
 
-    // ======================================
-    // METER RESPONS GAS
-    // ======================================
-
     if (el("gasMeterFill")) {
         const lebar = mqRespons === null
             ? 0
@@ -528,10 +508,6 @@ function loadLatestData(data) {
 
         el("gasMeterFill").style.width = lebar + "%";
     }
-
-    // ======================================
-    // KESIMPULAN KESELURUHAN
-    // ======================================
 
     tampilkanKesimpulan(
         hasilSuhu,
@@ -693,6 +669,96 @@ async function refreshDashboard() {
         );
     }
 }
+
+// ==========================================
+// DOWNLOAD RIWAYAT SENSOR KE CSV
+// ==========================================
+
+async function downloadCSV() {
+    const tombol = el("downloadCSV");
+
+    try {
+        tombol.disabled = true;
+        tombol.textContent = "Mengunduh...";
+
+        // Mengambil data terbaru dari Supabase
+        const rows = await ambilDataSupabase();
+
+        if (!rows.length) {
+            alert("Belum ada data sensor untuk diunduh!");
+            return;
+        }
+
+        // Mengelompokkan data sensor berdasarkan waktu
+        const data = kelompokkanData(rows);
+
+        // Header CSV
+        const header = [
+            "Waktu",
+            "Suhu (C)",
+            "Kelembapan Udara (%)",
+            "Kelembapan Tanah (%)",
+            "MQ135 ADC",
+            "Respons Gas MQ135 (%)",
+            "Status Risiko"
+        ];
+
+        // Isi data CSV
+        const csvRows = data.map(item => [
+            formatWaktu(item.waktu),
+            item.suhu ?? "",
+            item.kelembapan_udara ?? "",
+            item.kelembapan_tanah ?? "",
+            item.mq135_adc ?? "",
+            item.mq135_respon_persen ?? "",
+            item.status_risiko ?? ""
+        ]);
+
+        // Membentuk format CSV
+        const csvContent = [
+            header,
+            ...csvRows
+        ].map(row =>
+            row.map(value =>
+                `"${String(value).replace(/"/g, '""')}"`
+            ).join(";")
+        ).join("\r\n");
+
+        // Membuat file CSV
+        const blob = new Blob(
+            ["\uFEFF" + csvContent],
+            { type: "text/csv;charset=utf-8;" }
+        );
+
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = "RubberGuard_Riwayat_Sensor.csv";
+
+        document.body.appendChild(link);
+        link.click();
+
+        document.body.removeChild(link);
+
+        URL.revokeObjectURL(url);
+
+    } catch (error) {
+        console.error("Gagal mengunduh CSV:", error);
+        alert("Gagal mengunduh data CSV!");
+
+    } finally {
+        tombol.disabled = false;
+        tombol.textContent = "⬇ Download CSV";
+    }
+}
+
+// ==========================================
+// MENGHUBUNGKAN TOMBOL DOWNLOAD CSV
+// ==========================================
+
+el("downloadCSV").addEventListener("click", downloadCSV);
 
 // ==========================================
 // MENJALANKAN DASHBOARD
