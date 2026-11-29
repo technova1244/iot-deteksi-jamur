@@ -281,6 +281,71 @@ body {
     color: #991b1b;
 }
 
+/* UPLOAD CSV */
+
+.csv-card {
+    margin-top: 18px;
+}
+
+.csv-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 15px;
+}
+
+.csv-input {
+    max-width: 100%;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #f8faf9;
+    font-family: Inter, sans-serif;
+    font-size: 12px;
+}
+
+.csv-button {
+    border: none;
+    border-radius: 10px;
+    padding: 11px 17px;
+    background: var(--green);
+    color: white;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.csv-button:hover {
+    background: var(--dark-green);
+}
+
+.csv-button.secondary {
+    background: #e8f1eb;
+    color: var(--dark-green);
+}
+
+.csv-info {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.csv-preview {
+    margin-top: 15px;
+    overflow-x: auto;
+}
+
+.csv-preview table {
+    min-width: 600px;
+}
+
+.csv-preview th,
+.csv-preview td {
+    padding: 10px;
+}
+
 /* CONTENT */
 
 .content-grid {
@@ -331,7 +396,7 @@ body {
     position: relative;
 }
 
-/* PANEL KONDISI SENSOR */
+/* PANEL SENSOR */
 
 .status-panel {
     display: flex;
@@ -526,6 +591,17 @@ tbody tr:hover {
     .chart-container {
         height: 260px;
     }
+
+    .csv-controls {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .csv-input,
+    .csv-button {
+        width: 100%;
+        max-width: 100%;
+    }
 }
 </style>
 </head>
@@ -549,6 +625,7 @@ tbody tr:hover {
             <a href="./" class="active">Dashboard</a>
             <a href="#grafik">Analytics</a>
             <a href="#sensor">Sensor</a>
+            <a href="#uploadCSV">Upload CSV</a>
         </nav>
 
         <div class="connection">
@@ -565,7 +642,6 @@ tbody tr:hover {
 
             <div class="sensor-cards">
 
-                <!-- SUHU -->
                 <div class="sensor-card">
                     <div class="sensor-icon">🌡️</div>
                     <div class="sensor-label">Suhu Udara</div>
@@ -574,7 +650,6 @@ tbody tr:hover {
                     <div class="sensor-state info" id="suhuKondisi">Menunggu data...</div>
                 </div>
 
-                <!-- KELEMBAPAN UDARA -->
                 <div class="sensor-card">
                     <div class="sensor-icon">💧</div>
                     <div class="sensor-label">Kelembapan Udara</div>
@@ -583,7 +658,6 @@ tbody tr:hover {
                     <div class="sensor-state info" id="udaraKondisi">Menunggu data...</div>
                 </div>
 
-                <!-- KELEMBAPAN TANAH -->
                 <div class="sensor-card">
                     <div class="sensor-icon">🌱</div>
                     <div class="sensor-label">Kelembapan Tanah</div>
@@ -592,7 +666,6 @@ tbody tr:hover {
                     <div class="sensor-state info" id="tanahKondisi">Menunggu data...</div>
                 </div>
 
-                <!-- MQ135 -->
                 <div class="sensor-card">
                     <div class="sensor-icon">〰️</div>
                     <div class="sensor-label">Respons Gas MQ-135</div>
@@ -634,6 +707,54 @@ tbody tr:hover {
 
     </section>
 
+    <!-- UPLOAD CSV -->
+    <section class="card csv-card" id="uploadCSV">
+
+        <div class="card-header">
+            <div>
+                <h3>📁 Upload Data CSV</h3>
+                <p>Unggah data sensor untuk ditampilkan pada dashboard</p>
+            </div>
+
+            <span class="badge" id="csvModeBadge">MODE ONLINE</span>
+        </div>
+
+        <div class="csv-controls">
+
+            <input
+                type="file"
+                id="csvFileInput"
+                class="csv-input"
+                accept=".csv,text/csv"
+            >
+
+            <button
+                class="csv-button"
+                id="btnUploadCSV"
+                type="button"
+            >
+                📤 Upload CSV
+            </button>
+
+            <button
+                class="csv-button secondary"
+                id="btnKembaliOnline"
+                type="button"
+            >
+                ↩ Kembali ke Online
+            </button>
+
+        </div>
+
+        <div class="csv-info" id="csvInfo">
+            Dashboard sedang menggunakan data Supabase.
+            Pilih file CSV untuk menampilkan data dari file.
+        </div>
+
+        <div class="csv-preview" id="csvPreview"></div>
+
+    </section>
+
     <!-- GRAFIK DAN PANEL SENSOR -->
     <section class="content-grid" id="grafik">
 
@@ -643,8 +764,9 @@ tbody tr:hover {
             <div class="card-header">
                 <div>
                     <h3>🌿 Tren Sensor</h3>
-                    <p>Riwayat pembacaan sensor dari Supabase</p>
+                    <p>Riwayat pembacaan sensor dari sumber data aktif</p>
                 </div>
+
                 <span class="badge">Data Sensor</span>
             </div>
 
@@ -722,11 +844,12 @@ tbody tr:hover {
         <div class="card-header">
             <div>
                 <h3>📋 Riwayat Data Sensor</h3>
-                <p>Riwayat pembacaan sensor yang tersimpan di Supabase</p>
+                <p>Riwayat pembacaan dari sumber data aktif</p>
             </div>
         </div>
 
         <div class="table-wrapper">
+
             <table>
                 <thead>
                     <tr>
@@ -744,17 +867,19 @@ tbody tr:hover {
                     </tr>
                 </tbody>
             </table>
+
         </div>
 
     </section>
 
+    <!-- FOOTER -->
     <footer class="footer">
         RubberGuard IoT · Monitoring Lingkungan Pohon Karet
     </footer>
 
 </div>
 
-<script src="./app.js?v=3"></script>
+<script src="./app.js?v=4"></script>
 
 </body>
 </html>
