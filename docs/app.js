@@ -6,7 +6,7 @@ let sensorChart = null;
 // ==========================================
 
 const SUPABASE_URL = "https://bzpylhtsehhvruwswkza.supabase.co";
-const SUPABASE_KEY = "sb_publishable_lyFWwiSfXRcG4Mncr9qBq_QWYOQoOt";
+const SUPABASE_KEY = "sb_publishable_lyFWwiSfXRcG4Mncr9qBqQ_WZYOQoOt";
 
 const SUPABASE_TABLE =
     `${SUPABASE_URL}/rest/v1/data_sensor`;
