@@ -25,8 +25,9 @@ async function ambilDataSupabase() {
         `${SUPABASE_TABLE}?select=*&order=waktu.desc&limit=200`,
         {
             headers: {
-                "apikey": SUPABASE_KEY,
-                "Authorization": `Bearer ${SUPABASE_KEY}`
+                headers: {
+    "apikey": SUPABASE_KEY
+}
             }
         }
     );
