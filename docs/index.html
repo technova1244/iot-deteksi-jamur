@@ -1,586 +1,952 @@
 
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>RubberGuard IoT</title>
+<title>RubberGuard IoT - Smart Monitoring</title>
 
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-    <!-- Font -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+<style>
+:root {
+    --green: #16803c;
+    --dark-green: #075c2a;
+    --light-green: #eaf7e9;
+    --background: #f1f6f8;
+    --text: #172033;
+    --muted: #7b8794;
+    --border: #e6edf0;
+}
 
-        body {
-            font-family: 'Inter', sans-serif;
-            background: #f4f7f5;
-            color: #24332b;
-        }
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
 
-        .container {
-            width: 100%;
-            max-width: 1400px;
-            margin: auto;
-            padding: 25px;
-        }
+body {
+    font-family: Inter, sans-serif;
+    background: var(--background);
+    color: var(--text);
+}
 
-        /* HEADER */
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 15px;
-            flex-wrap: wrap;
-            margin-bottom: 25px;
-        }
+.dashboard {
+    max-width: 1500px;
+    margin: auto;
+    padding: 18px;
+}
 
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 13px;
-        }
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+    padding: 20px 24px;
+    background: white;
+    border-radius: 18px 18px 0 0;
+}
 
-        .logo {
-            width: 52px;
-            height: 52px;
-            background: #176b45;
-            color: white;
-            border-radius: 14px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-size: 27px;
-        }
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
 
-        .brand h1 {
-            font-size: 23px;
-            font-weight: 800;
-            color: #176b45;
-        }
+.brand-icon {
+    font-size: 35px;
+}
 
-        .brand p {
-            font-size: 12px;
-            color: #75847b;
-            margin-top: 4px;
-        }
+.brand h1 {
+    color: var(--green);
+    font-size: 21px;
+    font-weight: 800;
+}
 
-        .connection {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            background: white;
-            padding: 11px 16px;
-            border-radius: 30px;
-            box-shadow: 0 3px 12px rgba(0,0,0,0.04);
-            font-size: 12px;
-            font-weight: 600;
-        }
+.brand p {
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 4px;
+}
 
-        .connection-dot {
-            width: 9px;
-            height: 9px;
-            background: #999;
-            border-radius: 50%;
-        }
+.nav-menu {
+    display: flex;
+    gap: 8px;
+}
 
-        /* SECTION */
-        .section-title {
-            font-size: 17px;
-            font-weight: 700;
-            margin: 25px 0 15px;
-            color: #263c30;
-        }
+.nav-menu a {
+    text-decoration: none;
+    color: #647084;
+    padding: 11px 17px;
+    border-radius: 25px;
+    font-size: 13px;
+}
 
-        /* SUMMARY */
-        .summary {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 16px;
-        }
+.nav-menu a.active {
+    background: var(--light-green);
+    color: var(--green);
+    font-weight: 700;
+}
 
-        .card {
-            background: white;
-            border-radius: 16px;
-            padding: 20px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.035);
-            border: 1px solid #edf1ed;
-            min-width: 0;
-        }
+.connection {
+    background: var(--light-green);
+    color: var(--green);
+    padding: 10px 14px;
+    border-radius: 25px;
+    font-size: 12px;
+}
 
-        .card-label {
-            font-size: 12px;
-            color: #849188;
-            font-weight: 600;
-            margin-bottom: 13px;
-        }
+.dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #45c65a;
+    margin-right: 7px;
+}
 
-        .card-value {
-            font-size: 29px;
-            font-weight: 800;
-            color: #253b2e;
-            overflow-wrap: anywhere;
-        }
+.hero {
+    position: relative;
+    min-height: 470px;
+    overflow: hidden;
+    color: white;
 
-        .card-unit {
-            font-size: 13px;
-            color: #87938b;
-            font-weight: 500;
-        }
+    background:
+        linear-gradient(
+            90deg,
+            rgba(4,45,20,.88),
+            rgba(4,45,20,.45),
+            rgba(4,45,20,.15)
+        ),
+        url("https://images.pexels.com/photos/10042307/pexels-photo-10042307.jpeg?auto=compress&cs=tinysrgb&w=1600");
 
-        .card-note {
-            font-size: 11px;
-            color: #89958d;
-            margin-top: 12px;
-        }
+    background-size: cover;
+    background-position: center;
+}
 
-        .card-icon {
-            font-size: 22px;
-            margin-bottom: 12px;
-        }
+.hero-content {
+    padding: 28px;
+}
 
-        /* STATUS */
-        .status-panel {
-            background: white;
-            padding: 22px;
-            border-radius: 16px;
-            border: 1px solid #edf1ed;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.035);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 15px;
-            flex-wrap: wrap;
-        }
+.sensor-cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(130px, 170px));
+    gap: 12px;
+}
 
-        .status-panel h3 {
-            font-size: 14px;
-            margin-bottom: 7px;
-        }
+.sensor-card {
+    padding: 17px;
+    min-height: 190px;
+    border-radius: 16px;
+    background: rgba(255,255,255,.17);
+    border: 1px solid rgba(255,255,255,.3);
+    backdrop-filter: blur(12px);
+}
 
-        .status-panel p {
-            font-size: 12px;
-            color: #89958d;
-        }
+.sensor-icon {
+    font-size: 25px;
+    margin-bottom: 12px;
+}
 
-        .status-badge {
-            display: inline-block;
-            padding: 10px 19px;
-            border-radius: 30px;
-            background: #e8f5ec;
-            color: #176b45;
-            font-size: 13px;
-            font-weight: 800;
-        }
+.sensor-label {
+    font-size: 12px;
+    margin-bottom: 8px;
+}
 
-        /* GRID */
-        .main-grid {
-            display: grid;
-            grid-template-columns: 1.6fr 1fr;
-            gap: 18px;
-        }
+.sensor-value {
+    font-size: 25px;
+    font-weight: 800;
+    margin-bottom: 9px;
+}
 
-        .panel {
-            background: white;
-            border: 1px solid #edf1ed;
-            border-radius: 16px;
-            padding: 20px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.035);
-            min-width: 0;
-        }
+.sensor-note {
+    font-size: 11px;
+    opacity: .85;
+}
 
-        .panel h3 {
-            font-size: 14px;
-            font-weight: 700;
-            margin-bottom: 6px;
-        }
+.sensor-indicator {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 6px 9px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 800;
+    background: rgba(255,255,255,.2);
+    color: white;
+}
 
-        .panel-subtitle {
-            color: #89958d;
-            font-size: 11px;
-            margin-bottom: 20px;
-        }
+.sensor-description {
+    font-size: 10px;
+    line-height: 1.5;
+    margin-top: 6px;
+    min-height: 28px;
+    color: white;
+}
 
-        .chart-container {
-            position: relative;
-            width: 100%;
-            height: 310px;
-        }
+.sensor-indicator.normal {
+    background: #dcfce7;
+    color: #166534;
+}
 
-        /* SENSOR STATUS */
-        .sensor-list {
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-        }
+.sensor-indicator.waspada {
+    background: #fef3c7;
+    color: #92400e;
+}
 
-        .sensor-item {
-            padding: 13px;
-            background: #f8faf8;
-            border-radius: 11px;
-        }
+.sensor-indicator.bahaya {
+    background: #fee2e2;
+    color: #991b1b;
+}
 
-        .sensor-top {
-            display: flex;
-            justify-content: space-between;
-            gap: 10px;
-            align-items: center;
-            margin-bottom: 9px;
-        }
+.sensor-indicator.info {
+    background: rgba(255,255,255,.2);
+    color: white;
+}
 
-        .sensor-name {
-            font-size: 12px;
-            font-weight: 700;
-        }
+.hero-title {
+    margin-top: 28px;
+}
 
-        .sensor-status {
-            font-size: 10px;
-            font-weight: 700;
-            color: #176b45;
-        }
+.hero-title h2 {
+    font-size: 35px;
+    font-weight: 800;
+    margin-bottom: 10px;
+}
 
-        .sensor-description {
-            font-size: 11px;
-            color: #89958d;
-        }
+.hero-title p {
+    font-size: 15px;
+}
 
-        /* TABLE */
-        .table-panel {
-            background: white;
-            border: 1px solid #edf1ed;
-            border-radius: 16px;
-            padding: 20px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.035);
-            overflow: hidden;
-        }
+.hero-bottom {
+    position: absolute;
+    bottom: 18px;
+    left: 24px;
+    right: 24px;
 
-        .table-wrapper {
-            overflow-x: auto;
-            width: 100%;
-        }
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
 
-        table {
-            border-collapse: collapse;
-            width: 100%;
-            min-width: 850px;
-            font-size: 11px;
-        }
+    padding: 17px 22px;
+    border-radius: 15px;
+    background: rgba(0,35,15,.75);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,.25);
+}
 
-        thead {
-            background: #f4f8f5;
-        }
+.hero-bottom strong {
+    font-size: 13px;
+}
 
-        th {
-            color: #607267;
-            font-weight: 700;
-            text-align: left;
-            padding: 14px 12px;
-            white-space: nowrap;
-        }
+.hero-bottom p {
+    font-size: 11px;
+    margin-top: 5px;
+    opacity: .9;
+}
 
-        td {
-            padding: 13px 12px;
-            border-bottom: 1px solid #edf1ed;
-            color: #526158;
-            white-space: nowrap;
-        }
+.overall-status {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    max-width: 65%;
+}
 
-        tbody tr:hover {
-            background: #f9fbf9;
-        }
+.risk-message {
+    font-size: 12px;
+    line-height: 1.5;
+}
 
-        .risk-badge {
-            display: inline-block;
-            padding: 6px 10px;
-            border-radius: 20px;
-            font-size: 10px;
-            font-weight: 700;
-        }
+.last-update {
+    font-size: 10px;
+    opacity: .8;
+    margin-top: 5px;
+}
 
-        .risk-normal {
-            background: #e7f5eb;
-            color: #176b45;
-        }
+.content-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 16px;
+    margin-top: 18px;
+}
 
-        .risk-warning {
-            background: #fff3d9;
-            color: #a36b00;
-        }
+.card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 22px;
+    box-shadow: 0 3px 12px rgba(20,50,70,.04);
+}
 
-        .risk-danger {
-            background: #fde8e8;
-            color: #c0392b;
-        }
+.card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+}
 
-        /* FOOTER */
-        footer {
-            text-align: center;
-            margin-top: 30px;
-            padding: 20px;
-            color: #9aa59e;
-            font-size: 11px;
-        }
+.card-header h3 {
+    font-size: 16px;
+    font-weight: 700;
+}
 
-        /* RESPONSIVE */
-        @media (max-width: 1000px) {
-            .summary {
-                grid-template-columns: repeat(2, 1fr);
-            }
+.card-header p {
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 5px;
+}
 
-            .main-grid {
-                grid-template-columns: 1fr;
-            }
-        }
+.badge {
+    background: var(--light-green);
+    color: var(--green);
+    padding: 8px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+}
 
-        @media (max-width: 600px) {
-            .container {
-                padding: 15px;
-            }
+.chart-container {
+    height: 300px;
+    position: relative;
+}
 
-            .brand h1 {
-                font-size: 19px;
-            }
+.status-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+}
 
-            .summary {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 10px;
-            }
+.status-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 14px;
+    background: #f7faf8;
+    border-radius: 12px;
+}
 
-            .card {
-                padding: 14px;
-            }
+.status-name {
+    color: #667085;
+    font-size: 12px;
+}
 
-            .card-value {
-                font-size: 23px;
-            }
+.status-value {
+    color: var(--dark-green);
+    font-size: 14px;
+    font-weight: 700;
+    margin-top: 6px;
+}
 
-            .card-label {
-                font-size: 10px;
-            }
+.status-description {
+    font-size: 11px;
+    color: #667085;
+    margin-top: 5px;
+    line-height: 1.5;
+}
 
-            .status-panel {
-                align-items: flex-start;
-                flex-direction: column;
-            }
+.status-icon {
+    font-size: 23px;
+}
 
-            .chart-container {
-                height: 260px;
-            }
+.gas-meter {
+    height: 10px;
+    background: #e8edf0;
+    border-radius: 20px;
+    overflow: hidden;
+    margin-top: 12px;
+}
 
-            .panel,
-            .table-panel {
-                padding: 15px;
-            }
-        }
-    </style>
+.gas-meter-fill {
+    width: 0%;
+    height: 100%;
+    border-radius: 20px;
+    background: linear-gradient(
+        90deg,
+        #38b65a,
+        #f0c33c,
+        #ed5b4c
+    );
+    transition: width .4s;
+}
+
+.history-card {
+    margin-top: 16px;
+}
+
+.table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 720px;
+}
+
+th {
+    background: #f5f9f6;
+    color: #667085;
+    font-size: 12px;
+    text-align: left;
+    padding: 14px;
+}
+
+td {
+    padding: 14px;
+    border-bottom: 1px solid #edf1f3;
+    font-size: 12px;
+}
+
+tbody tr:hover {
+    background: #f8fcf8;
+}
+
+.footer {
+    text-align: center;
+    color: #98a2b3;
+    font-size: 11px;
+    padding: 22px 10px;
+}
+
+@media(max-width:900px) {
+    .dashboard {
+        padding: 10px;
+    }
+
+    .navbar {
+        flex-wrap: wrap;
+        padding: 15px;
+    }
+
+    .nav-menu {
+        order: 3;
+        width: 100%;
+        justify-content: center;
+    }
+
+    .content-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .sensor-cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .hero {
+        min-height: 680px;
+    }
+
+    .hero-bottom {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .overall-status {
+        max-width: 100%;
+    }
+}
+
+@media(max-width:480px) {
+    .brand h1 {
+        font-size: 17px;
+    }
+
+    .brand p {
+        font-size: 9px;
+    }
+
+    .brand-icon {
+        font-size: 28px;
+    }
+
+    .connection {
+        font-size: 10px;
+        padding: 8px 10px;
+    }
+
+    .hero-content {
+        padding: 14px;
+    }
+
+    .sensor-card {
+        padding: 13px;
+        min-height: 190px;
+    }
+
+    .sensor-value {
+        font-size: 21px;
+    }
+
+    .hero-title h2 {
+        font-size: 24px;
+    }
+
+    .hero-title p {
+        font-size: 12px;
+    }
+
+    .hero-bottom {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        padding: 14px;
+    }
+
+    .card {
+        padding: 15px;
+    }
+
+    .chart-container {
+        height: 260px;
+    }
+}
+</style>
 </head>
 
 <body>
 
-<div class="container">
+<div class="dashboard">
 
-    <!-- HEADER -->
-    <header class="header">
-        <div class="brand">
-            <div class="logo">🌳</div>
-            <div>
-                <h1>RubberGuard IoT</h1>
-                <p>Sistem Monitoring Lingkungan dan Deteksi Dini Risiko Jamur Pohon Karet</p>
-            </div>
-        </div>
+<!-- NAVBAR -->
 
-        <div class="connection">
-            <span class="connection-dot" id="connectionDot"></span>
-            <span id="connectionStatus">Menghubungkan...</span>
-        </div>
-    </header>
+<header class="navbar">
 
-    <!-- STATUS UTAMA -->
-    <h2 class="section-title">Status Monitoring</h2>
-
-    <div class="status-panel">
-        <div>
-            <h3>Kondisi Lingkungan Pohon Karet</h3>
-            <p id="lastUpdate">Menunggu data sensor...</p>
-        </div>
+    <div class="brand">
+        <div class="brand-icon">🌿</div>
 
         <div>
-            <span class="status-badge" id="overallStatus">MENUNGGU DATA</span>
+            <h1>RubberGuard IoT</h1>
+            <p>Smart Monitoring for Healthy Rubber Plantation</p>
         </div>
     </div>
 
-    <!-- DATA SENSOR -->
-    <h2 class="section-title">Data Sensor Terbaru</h2>
+    <nav class="nav-menu">
+        <a href="./" class="active">Dashboard</a>
+        <a href="#grafik">Analytics</a>
+        <a href="#sensor">Sensor</a>
+    </nav>
 
-    <div class="summary">
+    <div class="connection">
+        <span class="dot"></span>
+        <span id="connectionStatus">Menghubungkan...</span>
+    </div>
 
-        <div class="card">
-            <div class="card-icon">🌡️</div>
-            <div class="card-label">SUHU UDARA</div>
-            <div class="card-value">
-                <span id="suhu">--</span>
-                <span class="card-unit">°C</span>
+</header>
+
+<!-- HERO / SENSOR UTAMA -->
+
+<section class="hero">
+
+    <div class="hero-content">
+
+        <div class="sensor-cards">
+
+            <!-- SUHU -->
+
+            <div class="sensor-card">
+
+                <div class="sensor-icon">🌡️</div>
+
+                <div class="sensor-label">
+                    Suhu Udara
+                </div>
+
+                <div class="sensor-value" id="suhu">
+                    -- °C
+                </div>
+
+                <div class="sensor-note">
+                    Sensor DHT22
+                </div>
+
+                <span
+                    class="sensor-indicator info"
+                    id="suhuIndikator">
+                    MENUNGGU DATA
+                </span>
+
+                <div
+                    class="sensor-description"
+                    id="suhuKeterangan">
+                    Menunggu pembacaan sensor
+                </div>
+
             </div>
-            <div class="card-note">Data dari sensor DHT22</div>
+
+            <!-- KELEMBAPAN UDARA -->
+
+            <div class="sensor-card">
+
+                <div class="sensor-icon">💧</div>
+
+                <div class="sensor-label">
+                    Kelembapan Udara
+                </div>
+
+                <div
+                    class="sensor-value"
+                    id="kelembapanUdara">
+                    -- %
+                </div>
+
+                <div class="sensor-note">
+                    Sensor DHT22
+                </div>
+
+                <span
+                    class="sensor-indicator info"
+                    id="udaraIndikator">
+                    MENUNGGU DATA
+                </span>
+
+                <div
+                    class="sensor-description"
+                    id="udaraKeterangan">
+                    Menunggu pembacaan sensor
+                </div>
+
+            </div>
+
+            <!-- KELEMBAPAN TANAH -->
+
+            <div class="sensor-card">
+
+                <div class="sensor-icon">🌱</div>
+
+                <div class="sensor-label">
+                    Kelembapan Tanah
+                </div>
+
+                <div
+                    class="sensor-value"
+                    id="kelembapanTanah">
+                    -- %
+                </div>
+
+                <div class="sensor-note">
+                    Soil Moisture
+                </div>
+
+                <span
+                    class="sensor-indicator info"
+                    id="tanahIndikator">
+                    MENUNGGU DATA
+                </span>
+
+                <div
+                    class="sensor-description"
+                    id="tanahKeterangan">
+                    Menunggu pembacaan sensor
+                </div>
+
+            </div>
+
+            <!-- MQ135 -->
+
+            <div class="sensor-card">
+
+                <div class="sensor-icon">〰️</div>
+
+                <div class="sensor-label">
+                    Respons Gas MQ-135
+                </div>
+
+                <div class="sensor-value" id="mq135">
+                    -- %
+                </div>
+
+                <div class="sensor-note" id="mq135ADC">
+                    ADC: --
+                </div>
+
+                <span
+                    class="sensor-indicator info"
+                    id="gasIndikator">
+                    MENUNGGU DATA
+                </span>
+
+                <div
+                    class="sensor-description"
+                    id="gasKeterangan">
+                    Menunggu data respons gas
+                </div>
+
+            </div>
+
         </div>
 
-        <div class="card">
-            <div class="card-icon">💧</div>
-            <div class="card-label">KELEMBAPAN UDARA</div>
-            <div class="card-value">
-                <span id="kelembapanUdara">--</span>
-                <span class="card-unit">%</span>
-            </div>
-            <div class="card-note">Data dari sensor DHT22</div>
-        </div>
-
-        <div class="card">
-            <div class="card-icon">🌱</div>
-            <div class="card-label">KELEMBAPAN TANAH</div>
-            <div class="card-value">
-                <span id="kelembapanTanah">--</span>
-                <span class="card-unit">%</span>
-            </div>
-            <div class="card-note">Data dari sensor soil moisture</div>
-        </div>
-
-        <div class="card">
-            <div class="card-icon">🧪</div>
-            <div class="card-label">RESPONS GAS MQ-135</div>
-            <div class="card-value">
-                <span id="mq135">--</span>
-                <span class="card-unit">%</span>
-            </div>
-            <div class="card-note" id="mq135ADC">ADC: --</div>
+        <div class="hero-title">
+            <h2>🌳 RubberGuard IoT</h2>
+            <p>Sistem Monitoring Kondisi Lingkungan Pohon Karet</p>
         </div>
 
     </div>
+
+    <!-- RINGKASAN -->
+
+    <div class="hero-bottom">
+
+        <div>
+            <strong>🌳 Monitoring Pohon Karet</strong>
+
+            <p>
+                Prototype IoT · Satu Node Sensor
+            </p>
+
+            <p class="last-update" id="lastUpdate">
+                Menunggu pembaruan data...
+            </p>
+        </div>
+
+        <div class="overall-status">
+
+            <strong>🌿 RINGKASAN PEMANTAUAN</strong>
+
+            <p
+                class="risk-message"
+                id="pesanKesimpulan">
+                Menunggu pembacaan seluruh sensor
+            </p>
+
+        </div>
+
+    </div>
+
+</section>
+
+<!-- GRAFIK DAN KONDISI SENSOR -->
+
+<section class="content-grid" id="grafik">
 
     <!-- GRAFIK -->
-    <h2 class="section-title">Grafik Monitoring Sensor</h2>
 
-    <div class="main-grid">
+    <div class="card">
 
-        <div class="panel">
-            <h3>Grafik Perubahan Parameter</h3>
-            <p class="panel-subtitle">
-                Perubahan suhu dan kelembapan lingkungan berdasarkan waktu
-            </p>
+        <div class="card-header">
 
-            <div class="chart-container">
-                <canvas id="sensorChart"></canvas>
+            <div>
+                <h3>🌿 Tren Sensor</h3>
+
+                <p>
+                    Riwayat pembacaan sensor dari Supabase
+                </p>
             </div>
+
+            <span class="badge">
+                Data Sensor
+            </span>
+
         </div>
 
-        <div class="panel">
-            <h3>Indikator Kondisi Lingkungan</h3>
-            <p class="panel-subtitle">
-                Interpretasi parameter sensor
-            </p>
+        <div class="chart-container">
+            <canvas id="sensorChart"></canvas>
+        </div>
 
-            <div class="sensor-list">
+    </div>
 
-                <div class="sensor-item">
-                    <div class="sensor-top">
-                        <span class="sensor-name">🌡️ Suhu Udara</span>
-                        <span class="sensor-status" id="statusSuhu">--</span>
+    <!-- PANEL SENSOR -->
+
+    <div class="card" id="sensor">
+
+        <div class="card-header">
+
+            <div>
+                <h3>📊 Kondisi Sensor</h3>
+
+                <p>
+                    Detail pembacaan terbaru perangkat
+                </p>
+            </div>
+
+        </div>
+
+        <div class="status-panel">
+
+            <!-- SUHU -->
+
+            <div class="status-item">
+
+                <div>
+                    <div class="status-name">
+                        Suhu Udara
                     </div>
-                    <p class="sensor-description" id="detailSuhu">
-                        Menunggu data suhu
-                    </p>
+
+                    <div
+                        class="status-value"
+                        id="suhuStatus">
+                        --
+                    </div>
+
+                    <div
+                        class="status-description"
+                        id="suhuStatusDetail">
+                        Menunggu data
+                    </div>
                 </div>
 
-                <div class="sensor-item">
-                    <div class="sensor-top">
-                        <span class="sensor-name">💧 Kelembapan Udara</span>
-                        <span class="sensor-status" id="statusUdara">--</span>
+                <div class="status-icon">🌡️</div>
+
+            </div>
+
+            <!-- KELEMBAPAN UDARA -->
+
+            <div class="status-item">
+
+                <div>
+                    <div class="status-name">
+                        Kelembapan Udara
                     </div>
-                    <p class="sensor-description" id="detailUdara">
-                        Menunggu data kelembapan udara
-                    </p>
+
+                    <div
+                        class="status-value"
+                        id="udaraStatus">
+                        --
+                    </div>
+
+                    <div
+                        class="status-description"
+                        id="udaraStatusDetail">
+                        Menunggu data
+                    </div>
                 </div>
 
-                <div class="sensor-item">
-                    <div class="sensor-top">
-                        <span class="sensor-name">🌱 Kelembapan Tanah</span>
-                        <span class="sensor-status" id="statusTanah">--</span>
+                <div class="status-icon">💧</div>
+
+            </div>
+
+            <!-- KELEMBAPAN TANAH -->
+
+            <div class="status-item">
+
+                <div>
+                    <div class="status-name">
+                        Kelembapan Tanah
                     </div>
-                    <p class="sensor-description" id="detailTanah">
-                        Menunggu data kelembapan tanah
-                    </p>
+
+                    <div
+                        class="status-value"
+                        id="tanahStatus">
+                        --
+                    </div>
+
+                    <div
+                        class="status-description"
+                        id="tanahStatusDetail">
+                        Menunggu data
+                    </div>
                 </div>
 
-                <div class="sensor-item">
-                    <div class="sensor-top">
-                        <span class="sensor-name">🧪 Respons Gas MQ-135</span>
-                        <span class="sensor-status" id="statusGas">--</span>
+                <div class="status-icon">🌱</div>
+
+            </div>
+
+            <!-- MQ135 -->
+
+            <div class="status-item">
+
+                <div style="flex:1">
+
+                    <div class="status-name">
+                        Respons Gas MQ-135
                     </div>
-                    <p class="sensor-description" id="detailGas">
+
+                    <div
+                        class="status-value"
+                        id="gasStatusDetail">
+                        -- %
+                    </div>
+
+                    <div
+                        class="status-description"
+                        id="gasPanelKeterangan">
                         Menunggu data respons gas
-                    </p>
+                    </div>
+
+                    <div
+                        class="status-description"
+                        id="gasADCDetail">
+                        ADC mentah: --
+                    </div>
+
+                    <div class="gas-meter">
+                        <div
+                            class="gas-meter-fill"
+                            id="gasMeterFill">
+                        </div>
+                    </div>
+
                 </div>
 
+                <div class="status-icon">〰️</div>
+
             </div>
+
         </div>
 
     </div>
 
-    <!-- RIWAYAT -->
-    <h2 class="section-title">Riwayat Data Sensor</h2>
+</section>
 
-    <div class="table-panel">
-        <h3 style="font-size:14px; margin-bottom:6px;">
-            Data Monitoring
-        </h3>
+<!-- RIWAYAT DATA -->
 
-        <p class="panel-subtitle">
-            Riwayat pembacaan sensor yang tersimpan di database
-        </p>
+<section class="card history-card">
 
-        <div class="table-wrapper">
-            <table>
-                <thead>
-                    <tr>
-                        <th>WAKTU</th>
-                        <th>SUHU (°C)</th>
-                        <th>KELEMBAPAN UDARA (%)</th>
-                        <th>KELEMBAPAN TANAH (%)</th>
-                        <th>MQ-135 ADC</th>
-                        <th>RESPONS GAS (%)</th>
-                        <th>STATUS RISIKO</th>
-                    </tr>
-                </thead>
+    <div class="card-header">
 
-                <tbody id="historyTable">
-                    <tr>
-                        <td colspan="7" style="text-align:center;">
-                            Menunggu data sensor...
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+        <div>
+            <h3>📋 Riwayat Data Sensor</h3>
+
+            <p>
+                Riwayat pembacaan sensor yang tersimpan di Supabase
+            </p>
         </div>
+
     </div>
 
-    <footer>
-        RubberGuard IoT © 2026
-        <br>
-        Monitoring Lingkungan dan Deteksi Dini Risiko Jamur pada Pohon Karet
-    </footer>
+    <div class="table-wrapper">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Waktu</th>
+                    <th>Suhu (°C)</th>
+                    <th>Kelembapan Udara (%)</th>
+                    <th>Kelembapan Tanah (%)</th>
+                    <th>MQ135 ADC</th>
+                    <th>Respons Gas (%)</th>
+                </tr>
+            </thead>
+
+            <tbody id="historyTable">
+
+                <tr>
+                    <td colspan="6">
+                        Menunggu data...
+                    </td>
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+<footer class="footer">
+    RubberGuard IoT · Monitoring Lingkungan Pohon Karet
+</footer>
 
 </div>
 
-<!-- JAVASCRIPT DASHBOARD -->
 <script src="./app.js"></script>
 
 </body>
