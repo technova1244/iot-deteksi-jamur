@@ -1,4 +1,3 @@
-
 let sensorChart = null;
 
 // ==========================================
@@ -14,39 +13,42 @@ const TIME_ZONE = "Asia/Jakarta";
 const el = (id) => document.getElementById(id);
 
 // ==========================================
-// AMBANG BATAS SENSOR
-// SESUAI MATRIKS YANG DIKIRIM
+// AMBANG BATAS SENSOR (SESUAI TABEL BARU)
 // ==========================================
 
-// SUHU DHT22
-const SUHU_BAHAYA_MAX = 22;
-const SUHU_WASPADA_MIN = 23;
-const SUHU_WASPADA_MAX = 25;
-const SUHU_NORMAL_MIN = 26;
-const SUHU_NORMAL_MAX = 33;
+// SUHU DHT22 (°C)
+const SUHU_DINGIN_MAX = 23;     // < 23°C
+const SUHU_RENDAH_MIN = 23;     // 23–25°C
+const SUHU_RENDAH_MAX = 25;
+const SUHU_NORMAL_MIN = 26;     // 26–33°C
+const SUHU_NORMAL_MAX = 33;     // > 33°C terlalu tinggi
 
-// KELEMBAPAN UDARA DHT22
-const UDARA_NORMAL_MIN = 55;
+// KELEMBAPAN UDARA DHT22 (%)
+const UDARA_KERING_MAX = 55;    // < 55%
+const UDARA_NORMAL_MIN = 55;    // 55–70%
 const UDARA_NORMAL_MAX = 70;
-const UDARA_WASPADA_MIN = 71;
-const UDARA_WASPADA_MAX = 79;
-const UDARA_BAHAYA_MIN = 80;
-const UDARA_BAHAYA_MAX = 85;
+const UDARA_LEMBAP_MIN = 71;    // 71–79%
+const UDARA_LEMBAP_MAX = 79;
+const UDARA_KRITIS_MIN = 80;    // >= 80%
 
-// KELEMBAPAN TANAH
-const TANAH_NORMAL_MIN = 40;
+// KELEMBAPAN TANAH (%)
+const TANAH_KERING_MAX = 40;    // < 40% (KRITIS)
+const TANAH_NORMAL_MIN = 40;    // 40–60% (NORMAL)
 const TANAH_NORMAL_MAX = 60;
-const TANAH_WASPADA_MIN = 61;
-const TANAH_WASPADA_MAX = 70;
-const TANAH_BAHAYA_MIN = 70;
+const TANAH_LEMBAP_MIN = 61;    // 61–70% (WARNING)
+const TANAH_LEMBAP_MAX = 70;    // > 70% (KRITIS)
 
 // MQ135 ADC
-const MQ135_NORMAL_MIN = 300;
+const MQ135_RENDAH_MAX = 300;       // < 300
+const MQ135_NORMAL_MIN = 300;       // 300–800
 const MQ135_NORMAL_MAX = 800;
-const MQ135_WASPADA_MIN = 900;
-const MQ135_WASPADA_MAX = 1400;
-const MQ135_BAHAYA_MIN = 1501;
-const MQ135_BAHAYA_MAX = 2200;
+const MQ135_MENINGKAT1_MIN = 801;   // 801–899
+const MQ135_MENINGKAT1_MAX = 899;
+const MQ135_MENINGKAT2_MIN = 900;   // 900–1400
+const MQ135_MENINGKAT2_MAX = 1400;
+const MQ135_TINGGI_MIN = 1401;      // 1401–1500
+const MQ135_TINGGI_MAX = 1500;
+const MQ135_KRITIS_MIN = 1501;      // >= 1501
 
 // ==========================================
 // VALIDASI ANGKA
@@ -200,19 +202,19 @@ function analisisSuhu(suhu) {
         };
     }
 
-    if (suhu <= SUHU_BAHAYA_MAX) {
+    if (suhu < SUHU_DINGIN_MAX) {
         return {
-            status: "BAHAYA",
-            keterangan: "Suhu berada pada atau di bawah 22 °C",
-            kelas: "bahaya",
-            level: 2
+            status: "WARNING",
+            keterangan: "Suhu terlalu dingin (di bawah 23 °C)",
+            kelas: "waspada",
+            level: 1
         };
     }
 
-    if (suhu >= SUHU_WASPADA_MIN && suhu <= SUHU_WASPADA_MAX) {
+    if (suhu >= SUHU_RENDAH_MIN && suhu <= SUHU_RENDAH_MAX) {
         return {
-            status: "WASPADA",
-            keterangan: "Suhu berada pada rentang 23–25 °C",
+            status: "WARNING",
+            keterangan: "Suhu rendah (23–25 °C)",
             kelas: "waspada",
             level: 1
         };
@@ -221,17 +223,17 @@ function analisisSuhu(suhu) {
     if (suhu >= SUHU_NORMAL_MIN && suhu <= SUHU_NORMAL_MAX) {
         return {
             status: "NORMAL",
-            keterangan: "Suhu berada pada rentang 26–33 °C",
+            keterangan: "Suhu normal (26–33 °C)",
             kelas: "normal",
             level: 0
         };
     }
 
     return {
-        status: "DI LUAR RENTANG",
-        keterangan: "Suhu belum termasuk rentang klasifikasi pada matriks",
-        kelas: "info",
-        level: 0
+        status: "WARNING",
+        keterangan: "Suhu terlalu tinggi (di atas 33 °C)",
+        kelas: "waspada",
+        level: 1
     };
 }
 
@@ -249,47 +251,38 @@ function analisisUdara(udara) {
         };
     }
 
-    if (
-        udara >= UDARA_BAHAYA_MIN &&
-        udara <= UDARA_BAHAYA_MAX
-    ) {
+    if (udara < UDARA_KERING_MAX) {
         return {
-            status: "BAHAYA",
-            keterangan: "Kelembapan udara berada pada rentang 80–85%",
-            kelas: "bahaya",
-            level: 2
-        };
-    }
-
-    if (
-        udara >= UDARA_WASPADA_MIN &&
-        udara <= UDARA_WASPADA_MAX
-    ) {
-        return {
-            status: "WASPADA",
-            keterangan: "Kelembapan udara berada pada rentang 71–79%",
+            status: "WARNING",
+            keterangan: "Udara terlalu kering (di bawah 55%)",
             kelas: "waspada",
             level: 1
         };
     }
 
-    if (
-        udara >= UDARA_NORMAL_MIN &&
-        udara <= UDARA_NORMAL_MAX
-    ) {
+    if (udara >= UDARA_NORMAL_MIN && udara <= UDARA_NORMAL_MAX) {
         return {
             status: "NORMAL",
-            keterangan: "Kelembapan udara berada pada rentang 55–70%",
+            keterangan: "Kelembapan udara normal (55–70%)",
             kelas: "normal",
             level: 0
         };
     }
 
+    if (udara >= UDARA_LEMBAP_MIN && udara <= UDARA_LEMBAP_MAX) {
+        return {
+            status: "WARNING",
+            keterangan: "Udara terlalu lembap (71–79%)",
+            kelas: "waspada",
+            level: 1
+        };
+    }
+
     return {
-        status: "DI LUAR RENTANG",
-        keterangan: "Kelembapan udara belum termasuk rentang klasifikasi pada matriks",
-        kelas: "info",
-        level: 0
+        status: "KRITIS",
+        keterangan: "Kelembapan sangat tinggi (80% ke atas)",
+        kelas: "bahaya",
+        level: 2
     };
 }
 
@@ -307,44 +300,38 @@ function analisisTanah(tanah) {
         };
     }
 
-    if (tanah > TANAH_BAHAYA_MIN) {
+    if (tanah < TANAH_KERING_MAX) {
         return {
-            status: "BAHAYA",
-            keterangan: "Kelembapan tanah melebihi 70%",
+            status: "KRITIS",
+            keterangan: "Tanah terlalu kering (di bawah 40%)",
             kelas: "bahaya",
             level: 2
         };
     }
 
-    if (
-        tanah >= TANAH_WASPADA_MIN &&
-        tanah <= TANAH_WASPADA_MAX
-    ) {
-        return {
-            status: "WASPADA",
-            keterangan: "Kelembapan tanah berada pada rentang 61–70%",
-            kelas: "waspada",
-            level: 1
-        };
-    }
-
-    if (
-        tanah >= TANAH_NORMAL_MIN &&
-        tanah <= TANAH_NORMAL_MAX
-    ) {
+    if (tanah >= TANAH_NORMAL_MIN && tanah <= TANAH_NORMAL_MAX) {
         return {
             status: "NORMAL",
-            keterangan: "Kelembapan tanah berada pada rentang 40–60%",
+            keterangan: "Kelembapan tanah normal (40–60%)",
             kelas: "normal",
             level: 0
         };
     }
 
+    if (tanah >= TANAH_LEMBAP_MIN && tanah <= TANAH_LEMBAP_MAX) {
+        return {
+            status: "WARNING",
+            keterangan: "Tanah terlalu lembap (61–70%)",
+            kelas: "waspada",
+            level: 1
+        };
+    }
+
     return {
-        status: "DI LUAR RENTANG",
-        keterangan: "Kelembapan tanah belum termasuk rentang klasifikasi pada matriks",
-        kelas: "info",
-        level: 0
+        status: "KRITIS",
+        keterangan: "Tanah terlalu basah (di atas 70%)",
+        kelas: "bahaya",
+        level: 2
     };
 }
 
@@ -362,47 +349,56 @@ function analisisGas(mqADC) {
         };
     }
 
-    if (
-        mqADC >= MQ135_BAHAYA_MIN &&
-        mqADC <= MQ135_BAHAYA_MAX
-    ) {
+    if (mqADC < MQ135_RENDAH_MAX) {
         return {
-            status: "BAHAYA",
-            keterangan: "ADC MQ135 berada pada rentang 1501–2200",
-            kelas: "bahaya",
-            level: 2
-        };
-    }
-
-    if (
-        mqADC >= MQ135_WASPADA_MIN &&
-        mqADC <= MQ135_WASPADA_MAX
-    ) {
-        return {
-            status: "WASPADA",
-            keterangan: "ADC MQ135 berada pada rentang 900–1400",
+            status: "WARNING",
+            keterangan: "Respons gas rendah (ADC di bawah 300)",
             kelas: "waspada",
             level: 1
         };
     }
 
-    if (
-        mqADC >= MQ135_NORMAL_MIN &&
-        mqADC <= MQ135_NORMAL_MAX
-    ) {
+    if (mqADC >= MQ135_NORMAL_MIN && mqADC <= MQ135_NORMAL_MAX) {
         return {
             status: "NORMAL",
-            keterangan: "ADC MQ135 berada pada rentang 300–800",
+            keterangan: "Respons gas normal (ADC 300–800)",
             kelas: "normal",
             level: 0
         };
     }
 
+    if (mqADC >= MQ135_MENINGKAT1_MIN && mqADC <= MQ135_MENINGKAT1_MAX) {
+        return {
+            status: "WARNING",
+            keterangan: "Respons gas meningkat (ADC 801–899)",
+            kelas: "waspada",
+            level: 1
+        };
+    }
+
+    if (mqADC >= MQ135_MENINGKAT2_MIN && mqADC <= MQ135_MENINGKAT2_MAX) {
+        return {
+            status: "WARNING",
+            keterangan: "Gas meningkat (ADC 900–1400)",
+            kelas: "waspada",
+            level: 1
+        };
+    }
+
+    if (mqADC >= MQ135_TINGGI_MIN && mqADC <= MQ135_TINGGI_MAX) {
+        return {
+            status: "WARNING",
+            keterangan: "Gas tinggi (ADC 1401–1500)",
+            kelas: "waspada",
+            level: 1
+        };
+    }
+
     return {
-        status: "DI LUAR RENTANG",
-        keterangan: "ADC MQ135 belum termasuk rentang klasifikasi pada matriks",
-        kelas: "info",
-        level: 0
+        status: "KRITIS",
+        keterangan: "Gas sangat tinggi (ADC 1501 ke atas)",
+        kelas: "bahaya",
+        level: 2
     };
 }
 
@@ -458,47 +454,35 @@ function tampilkanKesimpulan(suhu, udara, tanah, gas) {
 
     const hasil = [suhu, udara, tanah, gas];
 
-    const bahaya = hasil.some(item => item.level === 2);
-    const waspada = hasil.some(item => item.level === 1);
-    const diLuarRentang = hasil.some(
-        item => item.status === "DI LUAR RENTANG"
-    );
+    const kritis = hasil.some(item => item.level === 2);
+    const warning = hasil.some(item => item.level === 1);
 
-    const masalah = [];
-
-    if (suhu.level > 0) masalah.push("Suhu udara tidak normal");
-    if (udara.level > 0) masalah.push("Kelembapan udara meningkat");
-    if (tanah.level > 0) masalah.push("Kelembapan tanah tidak normal");
-    if (gas.level > 0) masalah.push("Pembacaan gas MQ135 meningkat");
+    const masalah = hasil
+        .filter(item => item.level > 0)
+        .map(item => item.keterangan);
 
     badge.className = "risk-badge";
 
-    if (bahaya) {
-        badge.textContent = "BAHAYA";
+    if (kritis) {
+        badge.textContent = "KRITIS";
         badge.classList.add("berisiko");
 
         pesan.textContent =
             masalah.join(". ") +
-            ". Perlu pemeriksaan kondisi lingkungan.";
-    } else if (waspada) {
-        badge.textContent = "WASPADA";
+            ". Perlu pemeriksaan kondisi lingkungan segera.";
+    } else if (warning) {
+        badge.textContent = "WARNING";
         badge.classList.add("waspada");
 
         pesan.textContent =
             masalah.join(". ") +
             ". Perlu pemantauan lebih lanjut.";
-    } else if (diLuarRentang) {
-        badge.textContent = "PERLU PEMANTAUAN";
-        badge.classList.add("waspada");
-
-        pesan.textContent =
-            "Terdapat pembacaan sensor di luar rentang klasifikasi matriks. Periksa kembali kondisi sensor dan lingkungan.";
     } else {
         badge.textContent = "NORMAL";
         badge.classList.add("normal");
 
         pesan.textContent =
-            "Belum ditemukan parameter yang melewati ambang peringatan.";
+            "Seluruh parameter lingkungan berada dalam batas normal.";
     }
 }
 
