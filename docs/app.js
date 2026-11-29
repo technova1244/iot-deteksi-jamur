@@ -6,10 +6,12 @@ let sensorChart = null;
 // ==========================================
 
 const SUPABASE_URL = "https://bzpylhtsehhvruwswkza.supabase.co";
-const SUPABASE_KEY = "sb_publishable_lyFWwiSfXRcG4Mncr9qBq_QWZYOQoOt";
+const SUPABASE_KEY = "sb_publishable_lyFWwiSfXRcG4Mncr9qBq_QWYOQoOt";
 
 const SUPABASE_TABLE =
     `${SUPABASE_URL}/rest/v1/data_sensor`;
+
+const TIME_ZONE = "Asia/Jakarta";
 
 const el = (id) => document.getElementById(id);
 
@@ -89,17 +91,47 @@ function kelompokkanData(rows) {
 
 
 // ==========================================
-// FORMAT WAKTU INDONESIA
+// FORMAT WAKTU INDONESIA - WIB
 // ==========================================
 
 function formatWaktu(waktu) {
     const date = new Date(waktu);
 
     if (isNaN(date.getTime())) {
-        return waktu;
+        return "-";
     }
 
-    return date.toLocaleString("id-ID");
+    return new Intl.DateTimeFormat("id-ID", {
+        timeZone: TIME_ZONE,
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+    }).format(date);
+}
+
+
+// ==========================================
+// FORMAT JAM UNTUK GRAFIK - WIB
+// ==========================================
+
+function formatJam(waktu) {
+    const date = new Date(waktu);
+
+    if (isNaN(date.getTime())) {
+        return "-";
+    }
+
+    return new Intl.DateTimeFormat("id-ID", {
+        timeZone: TIME_ZONE,
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+    }).format(date);
 }
 
 
@@ -108,22 +140,22 @@ function formatWaktu(waktu) {
 // ==========================================
 
 function tampilkanStatusRisiko(status) {
-    const statusElement = el("statusGas");
-    const detailElement = el("gasStatusDetail");
-
     const nilai = String(status || "BELUM ADA DATA")
         .trim()
         .toUpperCase();
 
     let label = nilai;
     let warna = "#777";
+    let kelas = "";
 
     if (nilai === "NORMAL") {
         label = "NORMAL";
         warna = "#16a34a";
+        kelas = "normal";
     } else if (nilai === "WASPADA") {
         label = "WASPADA";
-        warna = "#eab308";
+        warna = "#d97706";
+        kelas = "waspada";
     } else if (
         nilai === "BERISIKO" ||
         nilai === "BERBAHAYA" ||
@@ -131,37 +163,44 @@ function tampilkanStatusRisiko(status) {
     ) {
         label = nilai;
         warna = "#dc2626";
+        kelas = "berisiko";
     }
 
-    if (statusElement) {
-        statusElement.textContent = label;
-        statusElement.style.color = warna;
-    }
+    const targetIds = [
+        "statusGas",
+        "statusRisiko",
+        "riskStatus",
+        "statusRisikoDetail",
+        "riskStatusDetail"
+    ];
+
+    targetIds.forEach(id => {
+        const target = el(id);
+
+        if (target) {
+            target.textContent = label;
+            target.style.color = warna;
+
+            if (id === "statusRisiko") {
+                target.classList.remove(
+                    "normal",
+                    "waspada",
+                    "berisiko"
+                );
+
+                if (kelas) {
+                    target.classList.add(kelas);
+                }
+            }
+        }
+    });
+
+    const detailElement = el("gasStatusDetail");
 
     if (detailElement) {
         detailElement.textContent =
             "Status kondisi pohon karet";
     }
-
-    // Mendukung elemen status tambahan jika tersedia di HTML
-    ["statusRisiko", "riskStatus"].forEach(id => {
-        const target = el(id);
-
-        if (target) {
-            target.textContent = label;
-            target.style.color = warna;
-        }
-    });
-
-    // Warna indikator status jika elemen tersedia
-    ["statusRisikoDetail", "riskStatusDetail"].forEach(id => {
-        const target = el(id);
-
-        if (target) {
-            target.textContent = label;
-            target.style.color = warna;
-        }
-    });
 }
 
 
@@ -201,13 +240,13 @@ function loadLatestData(data) {
             tanah.toFixed(1) + " %";
     }
 
-    // MQ135 ditampilkan dalam PPM
     if (mq135 !== null && el("mq135")) {
         el("mq135").textContent =
             mq135.toFixed(1) + " PPM";
     }
 
-    // Panel status tambahan
+    // Panel kondisi sensor
+
     if (el("suhuStatus") && suhu !== null) {
         el("suhuStatus").textContent =
             suhu.toFixed(1) + " °C";
@@ -223,7 +262,7 @@ function loadLatestData(data) {
             tanah.toFixed(1) + " %";
     }
 
-    // Status mengikuti status_risiko dari ESP32
+    // Status keseluruhan pohon
     tampilkanStatusRisiko(terbaru.status_risiko);
 
     if (el("connectionStatus")) {
@@ -276,8 +315,9 @@ function updateChart(data) {
         return;
     }
 
+    // Label grafik menggunakan WIB
     const labels = data.map(item =>
-        new Date(item.waktu).toLocaleTimeString("id-ID")
+        formatJam(item.waktu)
     );
 
     const chartData = {
@@ -322,10 +362,12 @@ function updateChart(data) {
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+
                 interaction: {
                     intersect: false,
                     mode: "index"
                 },
+
                 scales: {
                     y: {
                         beginAtZero: true
