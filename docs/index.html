@@ -7,8 +7,8 @@
 
 <title>RubberGuard IoT - Smart Monitoring</title>
 <link rel="icon" type="image/png" href="./favicon.png">
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
 <style>
@@ -114,7 +114,7 @@ body {
 
 .hero {
     position: relative;
-    min-height: 440px;
+    min-height: 455px;
     overflow: hidden;
     color: white;
     background:
@@ -141,7 +141,7 @@ body {
 
 .sensor-card {
     padding: 17px;
-    min-height: 145px;
+    min-height: 175px;
     border-radius: 16px;
     background: rgba(255,255,255,0.17);
     border: 1px solid rgba(255,255,255,0.3);
@@ -167,6 +167,44 @@ body {
 .sensor-note {
     font-size: 11px;
     opacity: 0.85;
+    line-height: 1.5;
+}
+
+/* STATUS KARTU SENSOR */
+
+.sensor-state {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 6px 9px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+}
+
+.sensor-state.normal {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.sensor-state.waspada {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.sensor-state.bahaya {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.sensor-state.info {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+.sensor-state.pendukung {
+    background: #e0e7ff;
+    color: #3730a3;
 }
 
 .hero-title {
@@ -314,6 +352,7 @@ body {
 .status-name {
     color: #667085;
     font-size: 12px;
+    line-height: 1.5;
 }
 
 .status-value {
@@ -342,8 +381,6 @@ body {
     background: linear-gradient(90deg, #38b65a, #f0c33c, #ed5b4c);
     transition: width 0.4s;
 }
-
-/* KETERANGAN GAS */
 
 .gas-info {
     margin-top: 9px;
@@ -423,7 +460,7 @@ tbody tr:hover {
     }
 
     .hero {
-        min-height: 570px;
+        min-height: 620px;
     }
 
     .hero-bottom {
@@ -456,11 +493,15 @@ tbody tr:hover {
 
     .sensor-card {
         padding: 13px;
-        min-height: 130px;
+        min-height: 165px;
     }
 
     .sensor-value {
         font-size: 21px;
+    }
+
+    .sensor-state {
+        font-size: 9px;
     }
 
     .hero-title h2 {
@@ -498,7 +539,6 @@ tbody tr:hover {
 
         <div class="brand">
             <div class="brand-icon">🌿</div>
-
             <div>
                 <h1>RubberGuard IoT</h1>
                 <p>Smart Monitoring for Healthy Rubber Plantation</p>
@@ -518,54 +558,57 @@ tbody tr:hover {
 
     </header>
 
-
     <!-- HERO -->
     <section class="hero">
 
         <div class="hero-content">
 
-            <!-- KARTU SENSOR -->
             <div class="sensor-cards">
 
+                <!-- SUHU -->
                 <div class="sensor-card">
                     <div class="sensor-icon">🌡️</div>
                     <div class="sensor-label">Suhu Udara</div>
                     <div class="sensor-value" id="suhu">-- °C</div>
                     <div class="sensor-note">Sensor DHT22</div>
+                    <div class="sensor-state info" id="suhuKondisi">Menunggu data...</div>
                 </div>
 
+                <!-- KELEMBAPAN UDARA -->
                 <div class="sensor-card">
                     <div class="sensor-icon">💧</div>
                     <div class="sensor-label">Kelembapan Udara</div>
                     <div class="sensor-value" id="kelembapanUdara">-- %</div>
                     <div class="sensor-note">Sensor DHT22</div>
+                    <div class="sensor-state info" id="udaraKondisi">Menunggu data...</div>
                 </div>
 
+                <!-- KELEMBAPAN TANAH -->
                 <div class="sensor-card">
                     <div class="sensor-icon">🌱</div>
                     <div class="sensor-label">Kelembapan Tanah</div>
                     <div class="sensor-value" id="kelembapanTanah">-- %</div>
                     <div class="sensor-note">Soil Moisture</div>
+                    <div class="sensor-state info" id="tanahKondisi">Menunggu data...</div>
                 </div>
 
+                <!-- MQ135 -->
                 <div class="sensor-card">
                     <div class="sensor-icon">〰️</div>
                     <div class="sensor-label">Respons Gas MQ-135</div>
                     <div class="sensor-value" id="mq135">-- %</div>
                     <div class="sensor-note">Respons relatif terhadap baseline (%)</div>
+                    <div class="sensor-state info" id="gasKondisi">Menunggu data...</div>
                 </div>
 
             </div>
 
-
-            <!-- JUDUL -->
             <div class="hero-title">
                 <h2>🌳 RubberGuard IoT</h2>
                 <p>Sistem Monitoring Lingkungan dan Deteksi Dini Jamur Pohon Karet</p>
             </div>
 
         </div>
-
 
         <!-- STATUS KESELURUHAN -->
         <div class="hero-bottom">
@@ -576,7 +619,6 @@ tbody tr:hover {
             </div>
 
             <div class="overall-status">
-
                 <strong>🌿 STATUS KESELURUHAN POHON</strong>
 
                 <span class="risk-badge" id="statusRisiko">
@@ -586,29 +628,24 @@ tbody tr:hover {
                 <p id="pesanKesimpulan">
                     Menunggu hasil pembacaan sensor.
                 </p>
-
             </div>
 
         </div>
 
     </section>
 
-
-    <!-- GRAFIK DAN KONDISI SENSOR -->
+    <!-- GRAFIK DAN PANEL SENSOR -->
     <section class="content-grid" id="grafik">
 
         <!-- GRAFIK -->
         <div class="card">
 
             <div class="card-header">
-
                 <div>
                     <h3>🌿 Tren Sensor</h3>
                     <p>Riwayat pembacaan sensor dari Supabase</p>
                 </div>
-
                 <span class="badge">Data Sensor</span>
-
             </div>
 
             <div class="chart-container">
@@ -617,94 +654,60 @@ tbody tr:hover {
 
         </div>
 
-
         <!-- PANEL SENSOR -->
         <div class="card" id="sensor">
 
             <div class="card-header">
-
                 <div>
                     <h3>📊 Kondisi Sensor</h3>
                     <p>Pembacaan terbaru perangkat</p>
                 </div>
-
             </div>
-
 
             <div class="status-panel">
 
-                <!-- SUHU -->
                 <div class="status-item">
-
                     <div>
                         <div class="status-name">Suhu Udara</div>
                         <div class="status-value" id="suhuStatus">--</div>
-                        <div class="status-name" id="suhuStatusDetail"></div>
+                        <div class="status-name" id="suhuStatusDetail">Menunggu data...</div>
                     </div>
-
                     <div class="status-icon">🌡️</div>
-
                 </div>
 
-
-                <!-- KELEMBAPAN UDARA -->
                 <div class="status-item">
-
                     <div>
                         <div class="status-name">Kelembapan Udara</div>
                         <div class="status-value" id="udaraStatus">--</div>
-                        <div class="status-name" id="udaraStatusDetail"></div>
+                        <div class="status-name" id="udaraStatusDetail">Menunggu data...</div>
                     </div>
-
                     <div class="status-icon">💧</div>
-
                 </div>
 
-
-                <!-- KELEMBAPAN TANAH -->
                 <div class="status-item">
-
                     <div>
                         <div class="status-name">Kelembapan Tanah</div>
                         <div class="status-value" id="tanahStatus">--</div>
-                        <div class="status-name" id="tanahStatusDetail"></div>
+                        <div class="status-name" id="tanahStatusDetail">Menunggu data...</div>
                     </div>
-
                     <div class="status-icon">🌱</div>
-
                 </div>
 
-
-                <!-- MQ135 -->
                 <div class="status-item">
-
                     <div style="flex:1">
-
                         <div class="status-name">Respons Gas MQ-135</div>
-
-                        <div class="status-value" id="gasStatusDetail">
-                            ADC: --
-                        </div>
-
-                        <div class="status-name" id="gasPanelKeterangan">
-                            Menunggu pembacaan respons gas.
-                        </div>
+                        <div class="status-value" id="gasStatusDetail">ADC: --</div>
+                        <div class="status-name" id="gasPanelKeterangan">Menunggu pembacaan respons gas.</div>
 
                         <div class="gas-meter">
-                            <div
-                                class="gas-meter-fill"
-                                id="gasMeterFill">
-                            </div>
+                            <div class="gas-meter-fill" id="gasMeterFill"></div>
                         </div>
 
                         <div class="gas-info">
                             Indikator menunjukkan respons relatif terhadap baseline, bukan konsentrasi PPM.
                         </div>
-
                     </div>
-
                     <div class="status-icon">〰️</div>
-
                 </div>
 
             </div>
@@ -713,24 +716,18 @@ tbody tr:hover {
 
     </section>
 
-
     <!-- RIWAYAT SENSOR -->
     <section class="card history-card">
 
         <div class="card-header">
-
             <div>
                 <h3>📋 Riwayat Data Sensor</h3>
                 <p>Riwayat pembacaan sensor yang tersimpan di Supabase</p>
             </div>
-
         </div>
 
-
         <div class="table-wrapper">
-
             <table>
-
                 <thead>
                     <tr>
                         <th>Waktu</th>
@@ -742,30 +739,22 @@ tbody tr:hover {
                 </thead>
 
                 <tbody id="historyTable">
-
                     <tr>
                         <td colspan="5">Menunggu data...</td>
                     </tr>
-
                 </tbody>
-
             </table>
-
         </div>
 
     </section>
 
-
-    <!-- FOOTER -->
     <footer class="footer">
         RubberGuard IoT · Monitoring Lingkungan Pohon Karet
     </footer>
 
 </div>
 
-
-<!-- JAVASCRIPT DASHBOARD -->
-<script src="./app.js?v=2"></script>
+<script src="./app.js?v=3"></script>
 
 </body>
 </html>

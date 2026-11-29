@@ -14,7 +14,7 @@ const TIME_ZONE = "Asia/Jakarta";
 const el = (id) => document.getElementById(id);
 
 // ==========================================
-// AMBANG KONDISI LINGKUNGAN
+// AMBANG KONDISI SENSOR
 // ==========================================
 
 const TANAH_MIN = 30;
@@ -24,13 +24,10 @@ const SUHU_MIN_PENDUKUNG = 20;
 const SUHU_MAX_PENDUKUNG = 28;
 
 const UDARA_TINGGI = 85;
-
-// Ambang respons gas MQ135
 const MQ135_BATAS_ANOMALI = 20;
 
-
 // ==========================================
-// VALIDASI NILAI
+// VALIDASI ANGKA
 // ==========================================
 
 function angkaAtauNull(nilai) {
@@ -47,7 +44,6 @@ function angkaAtauNull(nilai) {
     return Number.isFinite(hasil) ? hasil : null;
 }
 
-
 // ==========================================
 // MENGAMBIL DATA SUPABASE
 // ==========================================
@@ -57,7 +53,8 @@ async function ambilDataSupabase() {
         `${SUPABASE_TABLE}?select=*&order=waktu.desc&limit=200`,
         {
             headers: {
-                "apikey": SUPABASE_KEY
+                "apikey": SUPABASE_KEY,
+                "Authorization": `Bearer ${SUPABASE_KEY}`
             }
         }
     );
@@ -68,7 +65,6 @@ async function ambilDataSupabase() {
 
     return await response.json();
 }
-
 
 // ==========================================
 // KELOMPOK DATA BERDASARKAN WAKTU
@@ -124,7 +120,6 @@ function kelompokkanData(rows) {
     );
 }
 
-
 // ==========================================
 // FORMAT WAKTU WIB
 // ==========================================
@@ -160,32 +155,6 @@ function formatJam(waktu) {
     }).format(date);
 }
 
-
-// ==========================================
-// MENAMPILKAN INDIKATOR SENSOR
-// ==========================================
-
-function setIndikator(
-    id,
-    keteranganId,
-    status,
-    keterangan,
-    kelas
-) {
-    const indikator = el(id);
-    const detail = el(keteranganId);
-
-    if (indikator) {
-        indikator.textContent = status;
-        indikator.className = `sensor-indicator ${kelas}`;
-    }
-
-    if (detail) {
-        detail.textContent = keterangan;
-    }
-}
-
-
 // ==========================================
 // ANALISIS SUHU
 // ==========================================
@@ -206,20 +175,19 @@ function analisisSuhu(suhu) {
     ) {
         return {
             status: "KONDISI PENDUKUNG",
-            keterangan: "Suhu berada pada rentang pendukung beberapa jenis jamur",
-            kelas: "waspada",
-            level: 1
+            keterangan: "Suhu berada pada rentang pendukung 20–28 °C",
+            kelas: "pendukung",
+            level: 0
         };
     }
 
     return {
         status: "TERPANTAU",
-        keterangan: "Suhu berada di luar rentang pendukung pada acuan",
+        keterangan: "Suhu berada di luar rentang pendukung 20–28 °C",
         kelas: "info",
         level: 0
     };
 }
-
 
 // ==========================================
 // ANALISIS KELEMBAPAN UDARA
@@ -245,13 +213,12 @@ function analisisUdara(udara) {
     }
 
     return {
-        status: "TERPANTAU",
-        keterangan: "Kelembapan udara belum melewati ambang 85%",
-        kelas: "info",
+        status: "NORMAL",
+        keterangan: "Kelembapan udara tidak melebihi 85%",
+        kelas: "normal",
         level: 0
     };
 }
-
 
 // ==========================================
 // ANALISIS KELEMBAPAN TANAH
@@ -270,7 +237,7 @@ function analisisTanah(tanah) {
     if (tanah < TANAH_MIN) {
         return {
             status: "WASPADA",
-            keterangan: "Tanah terlalu kering",
+            keterangan: "Tanah terlalu kering, di bawah 30%",
             kelas: "waspada",
             level: 1
         };
@@ -279,7 +246,7 @@ function analisisTanah(tanah) {
     if (tanah > TANAH_MAX) {
         return {
             status: "BAHAYA",
-            keterangan: "Tanah terlalu basah",
+            keterangan: "Tanah terlalu basah, melebihi 80%",
             kelas: "bahaya",
             level: 2
         };
@@ -292,7 +259,6 @@ function analisisTanah(tanah) {
         level: 0
     };
 }
-
 
 // ==========================================
 // ANALISIS RESPONS GAS MQ135
@@ -319,12 +285,42 @@ function analisisGas(responsGas) {
 
     return {
         status: "NORMAL",
-        keterangan: "Respons gas belum melewati ambang anomali 20%",
+        keterangan: "Respons gas belum melewati ambang 20%",
         kelas: "normal",
         level: 0
     };
 }
 
+// ==========================================
+// MENAMPILKAN STATUS KARTU UTAMA
+// ==========================================
+
+function tampilkanStatusKartu(id, hasil) {
+    const target = el(id);
+
+    if (!target) return;
+
+    target.textContent = hasil.status;
+    target.className = `sensor-state ${hasil.kelas}`;
+}
+
+// ==========================================
+// MENAMPILKAN STATUS PANEL SENSOR
+// ==========================================
+
+function tampilkanPanelStatus(id, hasil) {
+    const target = el(id);
+
+    if (!target) return;
+
+    target.textContent = hasil.status;
+    target.style.color =
+        hasil.kelas === "bahaya" ? "#b91c1c" :
+        hasil.kelas === "waspada" ? "#b45309" :
+        hasil.kelas === "pendukung" ? "#3730a3" :
+        hasil.kelas === "normal" ? "#166534" :
+        "#1e40af";
+}
 
 // ==========================================
 // KESIMPULAN KONDISI LINGKUNGAN
@@ -341,6 +337,20 @@ function tampilkanKesimpulan(
 
     if (!badge || !pesan) return;
 
+    const semuaAda =
+        suhu.status !== "TIDAK ADA DATA" &&
+        udara.status !== "TIDAK ADA DATA" &&
+        tanah.status !== "TIDAK ADA DATA" &&
+        gas.status !== "TIDAK ADA DATA";
+
+    if (!semuaAda) {
+        badge.textContent = "DATA BELUM LENGKAP";
+        badge.className = "risk-badge";
+        pesan.textContent =
+            "Menunggu seluruh pembacaan sensor tersedia.";
+        return;
+    }
+
     const masalah = [];
 
     if (tanah.level === 2) {
@@ -354,16 +364,7 @@ function tampilkanKesimpulan(
     }
 
     if (gas.level === 1) {
-        masalah.push("Terjadi peningkatan respons gas MQ135");
-    }
-
-    if (
-        suhu.level === 1 &&
-        udara.level === 1
-    ) {
-        masalah.push(
-            "Kombinasi suhu dan kelembapan berada pada kondisi pendukung lingkungan"
-        );
+        masalah.push("Respons gas MQ-135 meningkat");
     }
 
     const bahaya = tanah.level === 2;
@@ -386,14 +387,22 @@ function tampilkanKesimpulan(
             masalah.join(". ") +
             ". Perlu pemantauan lebih lanjut.";
     } else {
-        badge.textContent = "TERPANTAU";
+        badge.textContent = "NORMAL";
         badge.classList.add("normal");
 
         pesan.textContent =
-            "Belum ditemukan parameter yang melewati ambang peringatan yang ditetapkan.";
+            "Belum ditemukan parameter yang melewati ambang peringatan.";
+    }
+
+    if (
+        suhu.level === 0 &&
+        suhu.status === "KONDISI PENDUKUNG" &&
+        udara.level === 1
+    ) {
+        pesan.textContent +=
+            " Suhu dan kelembapan juga berada pada kondisi lingkungan pendukung.";
     }
 }
-
 
 // ==========================================
 // MEMPERBARUI KARTU DAN PANEL SENSOR
@@ -437,7 +446,6 @@ function loadLatestData(data) {
             tanah === null ? "-- %" : tanah.toFixed(1) + " %";
     }
 
-    // MQ135 sekarang menampilkan respons gas (%)
     if (el("mq135")) {
         el("mq135").textContent =
             mqRespons === null
@@ -446,7 +454,7 @@ function loadLatestData(data) {
     }
 
     // ======================================
-    // ANALISIS SENSOR
+    // ANALISIS SETIAP SENSOR
     // ======================================
 
     const hasilSuhu = analisisSuhu(suhu);
@@ -454,37 +462,12 @@ function loadLatestData(data) {
     const hasilTanah = analisisTanah(tanah);
     const hasilGas = analisisGas(mqRespons);
 
-    setIndikator(
-        "suhuIndikator",
-        "suhuKeterangan",
-        hasilSuhu.status,
-        hasilSuhu.keterangan,
-        hasilSuhu.kelas
-    );
+    // STATUS DI BAWAH ANGKA KARTU UTAMA
 
-    setIndikator(
-        "udaraIndikator",
-        "udaraKeterangan",
-        hasilUdara.status,
-        hasilUdara.keterangan,
-        hasilUdara.kelas
-    );
-
-    setIndikator(
-        "tanahIndikator",
-        "tanahKeterangan",
-        hasilTanah.status,
-        hasilTanah.keterangan,
-        hasilTanah.kelas
-    );
-
-    setIndikator(
-        "gasIndikator",
-        "gasKeterangan",
-        hasilGas.status,
-        hasilGas.keterangan,
-        hasilGas.kelas
-    );
+    tampilkanStatusKartu("suhuKondisi", hasilSuhu);
+    tampilkanStatusKartu("udaraKondisi", hasilUdara);
+    tampilkanStatusKartu("tanahKondisi", hasilTanah);
+    tampilkanStatusKartu("gasKondisi", hasilGas);
 
     // ======================================
     // PANEL KONDISI SENSOR
@@ -505,7 +488,6 @@ function loadLatestData(data) {
             tanah === null ? "--" : tanah.toFixed(1) + " %";
     }
 
-    // Detail MQ135 menampilkan ADC
     if (el("gasStatusDetail")) {
         el("gasStatusDetail").textContent =
             mqADC === null
@@ -513,41 +495,42 @@ function loadLatestData(data) {
                 : "ADC: " + mqADC.toFixed(0);
     }
 
+    // KETERANGAN PANEL
+
     if (el("suhuStatusDetail")) {
         el("suhuStatusDetail").textContent =
-            hasilSuhu.keterangan;
+            hasilSuhu.status + " — " + hasilSuhu.keterangan;
     }
 
     if (el("udaraStatusDetail")) {
         el("udaraStatusDetail").textContent =
-            hasilUdara.keterangan;
+            hasilUdara.status + " — " + hasilUdara.keterangan;
     }
 
     if (el("tanahStatusDetail")) {
         el("tanahStatusDetail").textContent =
-            hasilTanah.keterangan;
+            hasilTanah.status + " — " + hasilTanah.keterangan;
     }
 
     if (el("gasPanelKeterangan")) {
         el("gasPanelKeterangan").textContent =
-            hasilGas.keterangan;
+            hasilGas.status + " — " + hasilGas.keterangan;
     }
 
     // ======================================
     // METER RESPONS GAS
     // ======================================
 
-    if (el("gasMeterFill") && mqRespons !== null) {
-        const lebar = Math.max(
-            0,
-            Math.min(100, mqRespons)
-        );
+    if (el("gasMeterFill")) {
+        const lebar = mqRespons === null
+            ? 0
+            : Math.max(0, Math.min(100, mqRespons));
 
         el("gasMeterFill").style.width = lebar + "%";
     }
 
     // ======================================
-    // KESIMPULAN
+    // KESIMPULAN KESELURUHAN
     // ======================================
 
     tampilkanKesimpulan(
@@ -563,7 +546,6 @@ function loadLatestData(data) {
     }
 }
 
-
 // ==========================================
 // RIWAYAT SENSOR
 // ==========================================
@@ -576,7 +558,6 @@ function loadHistory(data) {
     if (!data.length) {
         table.innerHTML =
             '<tr><td colspan="5">Belum ada data sensor</td></tr>';
-
         return;
     }
 
@@ -610,7 +591,6 @@ function loadHistory(data) {
 
     updateChart(data);
 }
-
 
 // ==========================================
 // GRAFIK SENSOR
@@ -665,7 +645,6 @@ function updateChart(data) {
     if (sensorChart === null) {
         sensorChart = new Chart(canvas, {
             type: "line",
-
             data: chartData,
 
             options: {
@@ -690,7 +669,6 @@ function updateChart(data) {
     }
 }
 
-
 // ==========================================
 // REFRESH DASHBOARD
 // ==========================================
@@ -698,7 +676,6 @@ function updateChart(data) {
 async function refreshDashboard() {
     try {
         const rows = await ambilDataSupabase();
-
         const data = kelompokkanData(rows);
 
         loadLatestData(data);
@@ -716,7 +693,6 @@ async function refreshDashboard() {
         );
     }
 }
-
 
 // ==========================================
 // MENJALANKAN DASHBOARD
