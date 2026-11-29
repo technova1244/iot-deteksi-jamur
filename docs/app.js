@@ -1,9 +1,12 @@
 
 let sensorChart = null;
 
-// GANTI DENGAN DATA DARI PROJECT SUPABASE KAMU
+// ==========================================
+// KONFIGURASI SUPABASE
+// ==========================================
+
 const SUPABASE_URL = "https://bzpylhtsehhvruwswkza.supabase.co";
-const SUPABASE_KEY = "sb_publishable_lyFWwiSfXRcG4Mncr9qBqQ_WZYOQoOt";
+const SUPABASE_KEY = "sb_publishable_lyFWwiSfXRcG4Mncr9qBq_QWZYOQoOt";
 
 const SUPABASE_TABLE =
     `${SUPABASE_URL}/rest/v1/data_sensor`;
@@ -11,7 +14,10 @@ const SUPABASE_TABLE =
 const el = (id) => document.getElementById(id);
 
 
-// Mengambil data dari Supabase
+// ==========================================
+// MENGAMBIL DATA DARI SUPABASE
+// ==========================================
+
 async function ambilDataSupabase() {
     const response = await fetch(
         `${SUPABASE_TABLE}?select=*&order=waktu.desc&limit=200`,
@@ -24,15 +30,17 @@ async function ambilDataSupabase() {
     );
 
     if (!response.ok) {
-        const pesan = await response.text();
-        throw new Error(pesan);
+        throw new Error(await response.text());
     }
 
     return await response.json();
 }
 
 
-// Menggabungkan empat sensor berdasarkan waktu penyimpanan
+// ==========================================
+// MENGELOMPOKKAN DATA SENSOR BERDASARKAN WAKTU
+// ==========================================
+
 function kelompokkanData(rows) {
     const kelompok = {};
 
@@ -45,46 +53,129 @@ function kelompokkanData(rows) {
                 suhu: null,
                 kelembapan_udara: null,
                 kelembapan_tanah: null,
-                indeks_gas: null
+                mq135: null,
+                status_risiko: null
             };
         }
 
+        const nilai = Number(item.nilai);
+
         if (item.nama_sensor === "suhu") {
-            kelompok[waktu].suhu = Number(item.nilai);
+            kelompok[waktu].suhu = nilai;
         }
 
         if (item.nama_sensor === "kelembapan_udara") {
-            kelompok[waktu].kelembapan_udara = Number(item.nilai);
+            kelompok[waktu].kelembapan_udara = nilai;
         }
 
         if (item.nama_sensor === "kelembapan_tanah") {
-            kelompok[waktu].kelembapan_tanah = Number(item.nilai);
+            kelompok[waktu].kelembapan_tanah = nilai;
         }
 
         if (item.nama_sensor === "mq135") {
-            kelompok[waktu].indeks_gas = Number(item.nilai);
+            kelompok[waktu].mq135 = nilai;
+        }
+
+        if (item.status_risiko) {
+            kelompok[waktu].status_risiko =
+                item.status_risiko;
         }
     });
 
-    return Object.values(kelompok)
-        .sort((a, b) =>
-            new Date(a.waktu) - new Date(b.waktu)
-        );
+    return Object.values(kelompok).sort(
+        (a, b) => new Date(a.waktu) - new Date(b.waktu)
+    );
 }
 
 
-// Status gas berdasarkan skala ADC sementara
-function statusGas(persentase) {
-    if (persentase < 30) return "Normal";
-    if (persentase < 60) return "Waspada";
-    return "Tinggi";
+// ==========================================
+// FORMAT WAKTU INDONESIA
+// ==========================================
+
+function formatWaktu(waktu) {
+    const date = new Date(waktu);
+
+    if (isNaN(date.getTime())) {
+        return waktu;
+    }
+
+    return date.toLocaleString("id-ID");
 }
 
 
-// Memperbarui data sensor terbaru
+// ==========================================
+// TAMPILAN STATUS RISIKO
+// ==========================================
+
+function tampilkanStatusRisiko(status) {
+    const statusElement = el("statusGas");
+    const detailElement = el("gasStatusDetail");
+
+    const nilai = String(status || "BELUM ADA DATA")
+        .trim()
+        .toUpperCase();
+
+    let label = nilai;
+    let warna = "#777";
+
+    if (nilai === "NORMAL") {
+        label = "NORMAL";
+        warna = "#16a34a";
+    } else if (nilai === "WASPADA") {
+        label = "WASPADA";
+        warna = "#eab308";
+    } else if (
+        nilai === "BERISIKO" ||
+        nilai === "BERBAHAYA" ||
+        nilai === "TINGGI"
+    ) {
+        label = nilai;
+        warna = "#dc2626";
+    }
+
+    if (statusElement) {
+        statusElement.textContent = label;
+        statusElement.style.color = warna;
+    }
+
+    if (detailElement) {
+        detailElement.textContent =
+            "Status kondisi pohon karet";
+    }
+
+    // Mendukung elemen status tambahan jika tersedia di HTML
+    ["statusRisiko", "riskStatus"].forEach(id => {
+        const target = el(id);
+
+        if (target) {
+            target.textContent = label;
+            target.style.color = warna;
+        }
+    });
+
+    // Warna indikator status jika elemen tersedia
+    ["statusRisikoDetail", "riskStatusDetail"].forEach(id => {
+        const target = el(id);
+
+        if (target) {
+            target.textContent = label;
+            target.style.color = warna;
+        }
+    });
+}
+
+
+// ==========================================
+// MEMPERBARUI KARTU SENSOR
+// ==========================================
+
 function loadLatestData(data) {
     if (!data.length) {
-        el("connectionStatus").textContent = "Belum ada data";
+        if (el("connectionStatus")) {
+            el("connectionStatus").textContent =
+                "Belum ada data sensor";
+        }
+
         return;
     }
 
@@ -93,53 +184,63 @@ function loadLatestData(data) {
     const suhu = terbaru.suhu;
     const udara = terbaru.kelembapan_udara;
     const tanah = terbaru.kelembapan_tanah;
-    const gas = terbaru.indeks_gas;
+    const mq135 = terbaru.mq135;
 
-    if ([suhu, udara, tanah, gas].some(v => v === null)) {
-        el("connectionStatus").textContent =
-            "Data sensor belum lengkap";
-        return;
+    if (suhu !== null && el("suhu")) {
+        el("suhu").textContent =
+            suhu.toFixed(1) + " °C";
     }
 
-    // Mengubah ADC menjadi persentase skala ADC 0-4095
-    const gasPersen = Math.max(
-        0,
-        Math.min(100, (gas / 4095) * 100)
-    );
+    if (udara !== null && el("kelembapanUdara")) {
+        el("kelembapanUdara").textContent =
+            udara.toFixed(1) + " %";
+    }
 
-    el("suhu").textContent = suhu.toFixed(1) + " °C";
-    el("kelembapanUdara").textContent = udara.toFixed(1) + " %";
-    el("kelembapanTanah").textContent = tanah.toFixed(1) + " %";
-    el("mq135").textContent = gas + " ADC";
+    if (tanah !== null && el("kelembapanTanah")) {
+        el("kelembapanTanah").textContent =
+            tanah.toFixed(1) + " %";
+    }
 
-    el("statusGas").textContent = statusGas(gasPersen);
-    el("gasStatusDetail").textContent =
-        gasPersen.toFixed(1) + "% skala ADC";
+    // MQ135 ditampilkan dalam PPM
+    if (mq135 !== null && el("mq135")) {
+        el("mq135").textContent =
+            mq135.toFixed(1) + " PPM";
+    }
 
-    el("gasMeterFill").style.width = gasPersen + "%";
+    // Panel status tambahan
+    if (el("suhuStatus") && suhu !== null) {
+        el("suhuStatus").textContent =
+            suhu.toFixed(1) + " °C";
+    }
 
-    el("suhuStatus").textContent = suhu.toFixed(1) + " °C";
-    el("udaraStatus").textContent = udara.toFixed(1) + " %";
-    el("tanahStatus").textContent = tanah.toFixed(1) + " %";
+    if (el("udaraStatus") && udara !== null) {
+        el("udaraStatus").textContent =
+            udara.toFixed(1) + " %";
+    }
 
-    el("connectionStatus").textContent =
-        "Terhubung ke Supabase";
+    if (el("tanahStatus") && tanah !== null) {
+        el("tanahStatus").textContent =
+            tanah.toFixed(1) + " %";
+    }
+
+    // Status mengikuti status_risiko dari ESP32
+    tampilkanStatusRisiko(terbaru.status_risiko);
+
+    if (el("connectionStatus")) {
+        el("connectionStatus").textContent =
+            "Terhubung ke Supabase";
+    }
 }
 
 
-// Mengubah waktu ke format lokal Indonesia
-function formatWaktu(waktu) {
-    const date = new Date(waktu);
+// ==========================================
+// MENAMPILKAN RIWAYAT SENSOR
+// ==========================================
 
-    if (isNaN(date.getTime())) return waktu;
-
-    return date.toLocaleString("id-ID");
-}
-
-
-// Menampilkan riwayat data
 function loadHistory(data) {
     const table = el("historyTable");
+
+    if (!table) return;
 
     if (!data.length) {
         table.innerHTML =
@@ -156,7 +257,7 @@ function loadHistory(data) {
             <td>${item.suhu === null ? "-" : item.suhu.toFixed(1)}</td>
             <td>${item.kelembapan_udara === null ? "-" : item.kelembapan_udara.toFixed(1)}</td>
             <td>${item.kelembapan_tanah === null ? "-" : item.kelembapan_tanah.toFixed(1)}</td>
-            <td>${item.indeks_gas === null ? "-" : item.indeks_gas + " ADC"}</td>
+            <td>${item.mq135 === null ? "-" : item.mq135.toFixed(1) + " PPM"}</td>
         </tr>
     `).join("");
 
@@ -164,14 +265,24 @@ function loadHistory(data) {
 }
 
 
-// Membuat dan memperbarui grafik
+// ==========================================
+// MEMBUAT GRAFIK SENSOR
+// ==========================================
+
 function updateChart(data) {
+    const canvas = el("sensorChart");
+
+    if (!canvas || typeof Chart === "undefined") {
+        return;
+    }
+
     const labels = data.map(item =>
         new Date(item.waktu).toLocaleTimeString("id-ID")
     );
 
     const chartData = {
         labels: labels,
+
         datasets: [
             {
                 label: "Suhu (°C)",
@@ -195,8 +306,8 @@ function updateChart(data) {
                 tension: 0.3
             },
             {
-                label: "MQ-135 (ADC)",
-                data: data.map(item => item.indeks_gas),
+                label: "MQ135 (PPM)",
+                data: data.map(item => item.mq135),
                 borderColor: "#8e44ad",
                 backgroundColor: "rgba(142,68,173,0.1)",
                 tension: 0.3
@@ -205,21 +316,15 @@ function updateChart(data) {
     };
 
     if (sensorChart === null) {
-        sensorChart = new Chart(el("sensorChart"), {
+        sensorChart = new Chart(canvas, {
             type: "line",
             data: chartData,
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                animation: false,
                 interaction: {
-                    mode: "index",
-                    intersect: false
-                },
-                plugins: {
-                    legend: {
-                        position: "bottom"
-                    }
+                    intersect: false,
+                    mode: "index"
                 },
                 scales: {
                     y: {
@@ -230,31 +335,43 @@ function updateChart(data) {
         });
     } else {
         sensorChart.data = chartData;
-        sensorChart.update("none");
+        sensorChart.update();
     }
 }
 
 
-// Memperbarui seluruh dashboard
+// ==========================================
+// MEMPERBARUI SELURUH DASHBOARD
+// ==========================================
+
 async function refreshDashboard() {
     try {
         const rows = await ambilDataSupabase();
+
         const data = kelompokkanData(rows);
 
         loadLatestData(data);
         loadHistory(data);
 
     } catch (error) {
-        el("connectionStatus").textContent =
-            "Gagal terhubung ke Supabase";
+        if (el("connectionStatus")) {
+            el("connectionStatus").textContent =
+                "Gagal terhubung ke Supabase";
+        }
 
-        console.error("Kesalahan Supabase:", error);
+        console.error(
+            "Kesalahan mengambil data Supabase:",
+            error
+        );
     }
 }
 
 
-// Menjalankan dashboard
+// ==========================================
+// MENJALANKAN DASHBOARD
+// ==========================================
+
 refreshDashboard();
 
-// Memperbarui setiap 5 detik
+// Memperbarui data setiap 5 detik
 setInterval(refreshDashboard, 5000);
