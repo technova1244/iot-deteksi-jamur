@@ -1,115 +1,126 @@
 
-let sensorChart = null;
+/* =========================================================
+   RUBBERGUARD IoT
+   Dashboard Monitoring Lingkungan dan Warna Daun
+   Data source: Supabase
+   ========================================================= */
+
+
+/* =========================================================
+   1. KONFIGURASI SUPABASE
+   ========================================================= */
+
+const SUPABASE_URL =
+    "https://bzpylhtsehhvruwswkza.supabase.co";
+
+/*
+  WAJIB:
+  Ganti teks di bawah dengan Publishable Key TERBARU
+  dari Supabase > Project Settings > API Keys.
+
+  Jangan gunakan service_role atau secret key di frontend.
+*/
+
+const SUPABASE_KEY =
+    "sb_publishable_lyFWwiSfXRcG4Mncr9qBqQ_WZYOQoOt";
+
+const SUPABASE_TABLE =
+    `${SUPABASE_URL}/rest/v1/data_sensor`;
+
+const JUMLAH_DATA = 200;
+
+
+/* =========================================================
+   2. PENGATURAN DASHBOARD
+   ========================================================= */
+
+const REFRESH_INTERVAL = 5000;
+const TIME_ZONE = "Asia/Jakarta";
+
+// Batas suhu
+const SUHU_MIN_NORMAL = 26;
+const SUHU_MAX_NORMAL = 33;
+
+// Batas kelembapan udara
+const UDARA_MIN_NORMAL = 55;
+const UDARA_MAX_NORMAL = 70;
+const UDARA_KRITIS = 80;
+
+// Batas kelembapan tanah
+const TANAH_MIN_NORMAL = 40;
+const TANAH_MAX_NORMAL = 60;
+const TANAH_MAX_WASPADA = 70;
+
+
+/* =========================================================
+   3. VARIABEL GLOBAL
+   ========================================================= */
+
+let dataTerbaru = [];
+let dataGrafik = [];
+let chartSensor = null;
 let sedangMemuat = false;
 
-// ==========================================
-// 1. KONFIGURASI SUPABASE
-// ==========================================
 
-const SUPABASE_URL = "https://bzpylhtsehhvruwswkza.supabase.co";
-const SUPABASE_KEY = "sb_publishable_lyFWwiSfXRcG4Mncr9qBq_QWZYOQoOt";
+/* =========================================================
+   4. FUNGSI BANTUAN
+   ========================================================= */
 
-const SUPABASE_TABLE = `${SUPABASE_URL}/rest/v1/data_sensor`;
-const TIME_ZONE = "Asia/Jakarta";
-const JUMLAH_DATA = 200;
-const INTERVAL_REFRESH = 5000;
-
-const el = (id) => document.getElementById(id);
-
-// ==========================================
-// 2. AMBANG BATAS SENSOR
-// ==========================================
-
-// SUHU DHT22
-const SUHU_DINGIN_MAX = 23;
-const SUHU_RENDAH_MAX = 25;
-const SUHU_NORMAL_MAX = 33;
-
-// KELEMBAPAN UDARA
-const UDARA_KERING_MAX = 55;
-const UDARA_NORMAL_MAX = 70;
-const UDARA_LEMBAP_MAX = 80;
-
-// KELEMBAPAN TANAH
-const TANAH_KERING_MAX = 40;
-const TANAH_NORMAL_MAX = 60;
-const TANAH_LEMBAP_MAX = 70;
-
-// ==========================================
-// 3. KLASIFIKASI TCS3200
-// ==========================================
-
-const STATUS_TCS3200 = {
-    K0: {
-        kode: "K0",
-        label: "K0 | Warna Daun Sesuai Acuan",
-        keterangan:
-            "Karakteristik warna daun berada dalam rentang referensi daun sehat.",
-        kelas: "normal"
-    },
-
-    K1: {
-        kode: "K1",
-        label: "K1 | Perubahan Warna Terdeteksi",
-        keterangan:
-            "Terdapat perbedaan karakteristik warna daun dibandingkan rentang acuan. Disarankan melakukan pemeriksaan lebih lanjut.",
-        kelas: "waspada"
-    },
-
-    K2: {
-        kode: "K2",
-        label: "K2 | Penyimpangan Warna Signifikan",
-        keterangan:
-            "Perbedaan karakteristik warna daun cukup besar dari rentang acuan. Diperlukan pemeriksaan visual lebih lanjut.",
-        kelas: "bahaya"
-    }
-};
-
-// ==========================================
-// 4. FUNGSI BANTU
-// ==========================================
-
-function angkaAtauNull(nilai) {
-    if (nilai === null || nilai === undefined || nilai === "") {
-        return null;
-    }
-
-    const hasil = Number(nilai);
-
-    return Number.isFinite(hasil) ? hasil : null;
+function elemen(id) {
+    return document.getElementById(id);
 }
 
-function escapeHTML(nilai) {
-    return String(nilai ?? "").replace(/[&<>"']/g, karakter => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#039;"
-    })[karakter]);
+
+function ubahTeks(id, nilai) {
+    const el = elemen(id);
+
+    if (el) {
+        el.textContent = nilai;
+    }
 }
+
+
+function formatAngka(nilai, desimal = 1) {
+    const angka = Number(nilai);
+
+    if (!Number.isFinite(angka)) {
+        return "--";
+    }
+
+    return angka.toFixed(desimal);
+}
+
 
 function formatWaktu(waktu) {
-    const date = new Date(waktu);
+    if (!waktu) return "--";
 
-    if (isNaN(date.getTime())) return "-";
+    const tanggal = new Date(waktu);
+
+    if (Number.isNaN(tanggal.getTime())) {
+        return "--";
+    }
 
     return new Intl.DateTimeFormat("id-ID", {
         timeZone: TIME_ZONE,
         day: "2-digit",
-        month: "2-digit",
+        month: "short",
         year: "numeric",
         hour: "2-digit",
         minute: "2-digit",
         second: "2-digit",
         hour12: false
-    }).format(date);
+    }).format(tanggal);
 }
 
-function formatJam(waktu) {
-    const date = new Date(waktu);
 
-    if (isNaN(date.getTime())) return "-";
+function formatJam(waktu) {
+    if (!waktu) return "--";
+
+    const tanggal = new Date(waktu);
+
+    if (Number.isNaN(tanggal.getTime())) {
+        return "--";
+    }
 
     return new Intl.DateTimeFormat("id-ID", {
         timeZone: TIME_ZONE,
@@ -117,53 +128,117 @@ function formatJam(waktu) {
         minute: "2-digit",
         second: "2-digit",
         hour12: false
-    }).format(date);
+    }).format(tanggal);
 }
 
-function formatAngka(nilai, desimal = 1) {
-    return nilai === null ? "--" : nilai.toFixed(desimal);
-}
 
-// ==========================================
-// 5. MENGAMBIL DATA DARI SUPABASE
-// ==========================================
+function setStatusTampilan(id, teks, kelas) {
+    const el = elemen(id);
 
-async function ambilDataSupabase() {
-    const response = await fetch(
-        `${SUPABASE_TABLE}?select=*&order=waktu.desc&limit=${JUMLAH_DATA}`,
-        {
-            method: "GET",
-            headers: {
-                apikey: SUPABASE_KEY,
-                Authorization: `Bearer ${SUPABASE_KEY}`
-            },
-            cache: "no-store"
-        }
+    if (!el) return;
+
+    el.textContent = teks;
+
+    el.classList.remove(
+        "normal",
+        "waspada",
+        "bahaya",
+        "berisiko",
+        "info"
     );
 
-    if (!response.ok) {
-        const pesan = await response.text();
-        throw new Error(`Supabase ${response.status}: ${pesan}`);
+    if (kelas) {
+        el.classList.add(kelas);
     }
-
-    return await response.json();
 }
 
-// ==========================================
-// 6. KELOMPOKKAN DATA BERDASARKAN WAKTU
-// ==========================================
+
+function angkaValid(nilai) {
+    if (
+        nilai === null ||
+        nilai === undefined ||
+        nilai === ""
+    ) {
+        return null;
+    }
+
+    const angka = Number(nilai);
+
+    return Number.isFinite(angka) ? angka : null;
+}
+
+
+/* =========================================================
+   5. MENGAMBIL DATA DARI SUPABASE
+   ========================================================= */
+
+async function ambilDataSupabase() {
+
+    if (
+        !SUPABASE_KEY ||
+        SUPABASE_KEY === "MASUKKAN_PUBLISHABLE_KEY_TERBARU_DI_SINI"
+    ) {
+        throw new Error(
+            "Publishable Key Supabase belum diisi pada app.js."
+        );
+    }
+
+    const url =
+        `${SUPABASE_TABLE}?select=*&order=waktu.desc&limit=${JUMLAH_DATA}`;
+
+    const response = await fetch(url, {
+        method: "GET",
+
+        headers: {
+            "apikey": SUPABASE_KEY,
+            "Authorization": `Bearer ${SUPABASE_KEY}`,
+            "Accept": "application/json"
+        },
+
+        cache: "no-store"
+    });
+
+    if (!response.ok) {
+
+        const errorText = await response.text();
+
+        throw new Error(
+            `Supabase ${response.status}: ${errorText}`
+        );
+    }
+
+    const hasil = await response.json();
+
+    if (!Array.isArray(hasil)) {
+        throw new Error(
+            "Format data dari Supabase tidak sesuai."
+        );
+    }
+
+    return hasil;
+}
+
+
+/* =========================================================
+   6. MENGELOMPOKKAN DATA BERDASARKAN WAKTU
+   ========================================================= */
 
 function kelompokkanData(rows) {
-    const kelompok = {};
 
-    rows.forEach(item => {
-        const waktu = item.waktu;
+    const kelompok = new Map();
 
-        if (!waktu) return;
+    rows.forEach(row => {
 
-        if (!kelompok[waktu]) {
-            kelompok[waktu] = {
-                waktu,
+        if (!row.waktu || !row.nama_sensor) {
+            return;
+        }
+
+        const waktu = row.waktu;
+
+        if (!kelompok.has(waktu)) {
+
+            kelompok.set(waktu, {
+                waktu: waktu,
 
                 suhu: null,
                 kelembapan_udara: null,
@@ -173,769 +248,890 @@ function kelompokkanData(rows) {
                 tcs3200_green: null,
                 tcs3200_blue: null,
 
+                status_risiko: null,
                 status_tcs3200: null,
-                keterangan_tcs3200: null,
-                status_risiko: null
-            };
+                keterangan_tcs3200: null
+            });
         }
 
-        const nilai = angkaAtauNull(item.nilai);
-        const nama = String(item.nama_sensor || "").toLowerCase();
+        const item = kelompok.get(waktu);
 
-        // SENSOR SUHU
-        if (nama === "suhu") {
-            kelompok[waktu].suhu = nilai;
+        const nama = String(row.nama_sensor)
+            .toLowerCase()
+            .trim();
+
+        const nilai = angkaValid(row.nilai);
+
+        switch (nama) {
+
+            case "suhu":
+                item.suhu = nilai;
+                break;
+
+            case "kelembapan_udara":
+                item.kelembapan_udara = nilai;
+                break;
+
+            case "kelembapan_tanah":
+                item.kelembapan_tanah = nilai;
+                break;
+
+            case "tcs3200_red":
+                item.tcs3200_red = nilai;
+                break;
+
+            case "tcs3200_green":
+                item.tcs3200_green = nilai;
+                break;
+
+            case "tcs3200_blue":
+                item.tcs3200_blue = nilai;
+                break;
         }
 
-        // KELEMBAPAN UDARA
-        else if (nama === "kelembapan_udara") {
-            kelompok[waktu].kelembapan_udara = nilai;
+        if (row.status_risiko) {
+            item.status_risiko = row.status_risiko;
         }
 
-        // KELEMBAPAN TANAH
-        else if (nama === "kelembapan_tanah") {
-            kelompok[waktu].kelembapan_tanah = nilai;
+        if (row.status_tcs3200) {
+            item.status_tcs3200 = row.status_tcs3200;
         }
 
-        // TCS3200 RED
-        else if (nama === "tcs3200_red" || nama === "tcs_red") {
-            kelompok[waktu].tcs3200_red = nilai;
-        }
-
-        // TCS3200 GREEN
-        else if (nama === "tcs3200_green" || nama === "tcs_green") {
-            kelompok[waktu].tcs3200_green = nilai;
-        }
-
-        // TCS3200 BLUE
-        else if (nama === "tcs3200_blue" || nama === "tcs_blue") {
-            kelompok[waktu].tcs3200_blue = nilai;
-        }
-
-        // STATUS TCS3200
-        if (item.status_tcs3200) {
-            kelompok[waktu].status_tcs3200 =
-                String(item.status_tcs3200).trim().toUpperCase();
-        }
-
-        // KETERANGAN TCS3200
-        if (item.keterangan_tcs3200) {
-            kelompok[waktu].keterangan_tcs3200 =
-                item.keterangan_tcs3200;
-        }
-
-        // STATUS RISIKO DARI ESP32
-        if (item.status_risiko) {
-            kelompok[waktu].status_risiko = item.status_risiko;
+        if (row.keterangan_tcs3200) {
+            item.keterangan_tcs3200 =
+                row.keterangan_tcs3200;
         }
     });
 
-    return Object.values(kelompok).sort(
-        (a, b) => new Date(a.waktu) - new Date(b.waktu)
-    );
+    return Array.from(kelompok.values())
+        .sort((a, b) =>
+            new Date(b.waktu) - new Date(a.waktu)
+        );
 }
 
-// ==========================================
-// 7. ANALISIS SUHU DHT22
-// ==========================================
 
-function analisisSuhu(suhu) {
-    if (suhu === null) {
+/* =========================================================
+   7. ANALISIS SUHU
+   ========================================================= */
+
+function analisisSuhu(nilai) {
+
+    if (nilai === null) {
         return {
-            status: "TIDAK ADA DATA",
-            keterangan: "Pembacaan suhu belum tersedia.",
+            status: "Belum ada data",
             kelas: "info",
-            level: 0
+            detail: "Data suhu belum tersedia."
         };
     }
 
-    if (suhu < SUHU_DINGIN_MAX) {
+    if (nilai < 23) {
         return {
-            status: "WARNING",
-            keterangan: "Suhu terlalu dingin (di bawah 23 °C).",
+            status: "WASPADA",
             kelas: "waspada",
-            level: 1
+            detail: "Suhu terlalu rendah."
         };
     }
 
-    if (suhu <= SUHU_RENDAH_MAX) {
+    if (nilai >= 23 && nilai < 26) {
         return {
-            status: "WARNING",
-            keterangan: "Suhu rendah (23–25 °C).",
+            status: "WASPADA",
             kelas: "waspada",
-            level: 1
+            detail: "Suhu berada di bawah rentang normal."
         };
     }
 
-    if (suhu <= SUHU_NORMAL_MAX) {
+    if (
+        nilai >= SUHU_MIN_NORMAL &&
+        nilai <= SUHU_MAX_NORMAL
+    ) {
         return {
             status: "NORMAL",
-            keterangan: "Suhu normal (26–33 °C).",
             kelas: "normal",
-            level: 0
+            detail: "Suhu berada dalam rentang normal."
         };
     }
 
     return {
-        status: "WARNING",
-        keterangan: "Suhu terlalu tinggi (di atas 33 °C).",
+        status: "WASPADA",
         kelas: "waspada",
-        level: 1
+        detail: "Suhu berada di atas rentang normal."
     };
 }
 
-// ==========================================
-// 8. ANALISIS KELEMBAPAN UDARA
-// ==========================================
 
-function analisisUdara(udara) {
-    if (udara === null) {
+/* =========================================================
+   8. ANALISIS KELEMBAPAN UDARA
+   ========================================================= */
+
+function analisisUdara(nilai) {
+
+    if (nilai === null) {
         return {
-            status: "TIDAK ADA DATA",
-            keterangan: "Pembacaan kelembapan udara belum tersedia.",
+            status: "Belum ada data",
             kelas: "info",
-            level: 0
+            detail: "Data kelembapan udara belum tersedia."
         };
     }
 
-    if (udara < UDARA_KERING_MAX) {
+    if (nilai < UDARA_MIN_NORMAL) {
         return {
-            status: "WARNING",
-            keterangan: "Udara terlalu kering (di bawah 55%).",
+            status: "WASPADA",
             kelas: "waspada",
-            level: 1
+            detail: "Kelembapan udara terlalu rendah."
         };
     }
 
-    if (udara <= UDARA_NORMAL_MAX) {
+    if (nilai <= UDARA_MAX_NORMAL) {
         return {
             status: "NORMAL",
-            keterangan: "Kelembapan udara normal (55–70%).",
             kelas: "normal",
-            level: 0
+            detail: "Kelembapan udara berada dalam rentang normal."
         };
     }
 
-    if (udara < UDARA_LEMBAP_MAX) {
+    if (nilai < UDARA_KRITIS) {
         return {
-            status: "WARNING",
-            keterangan: "Udara terlalu lembap (di atas 70% hingga di bawah 80%).",
+            status: "WASPADA",
             kelas: "waspada",
-            level: 1
+            detail: "Kelembapan udara cukup tinggi."
         };
     }
 
     return {
         status: "KRITIS",
-        keterangan: "Kelembapan sangat tinggi (80% ke atas).",
         kelas: "bahaya",
-        level: 2
+        detail: "Kelembapan udara sangat tinggi."
     };
 }
 
-// ==========================================
-// 9. ANALISIS KELEMBAPAN TANAH
-// ==========================================
 
-function analisisTanah(tanah) {
-    if (tanah === null) {
+/* =========================================================
+   9. ANALISIS KELEMBAPAN TANAH
+   ========================================================= */
+
+function analisisTanah(nilai) {
+
+    if (nilai === null) {
         return {
-            status: "TIDAK ADA DATA",
-            keterangan: "Pembacaan kelembapan tanah belum tersedia.",
+            status: "Belum ada data",
             kelas: "info",
-            level: 0
+            detail: "Data kelembapan tanah belum tersedia."
         };
     }
 
-    if (tanah < TANAH_KERING_MAX) {
+    if (nilai < TANAH_MIN_NORMAL) {
         return {
             status: "KRITIS",
-            keterangan: "Tanah terlalu kering (di bawah 40%).",
             kelas: "bahaya",
-            level: 2
+            detail: "Kondisi tanah terlalu kering."
         };
     }
 
-    if (tanah <= TANAH_NORMAL_MAX) {
+    if (nilai <= TANAH_MAX_NORMAL) {
         return {
             status: "NORMAL",
-            keterangan: "Kelembapan tanah normal (40–60%).",
             kelas: "normal",
-            level: 0
+            detail: "Kelembapan tanah berada dalam rentang normal."
         };
     }
 
-    if (tanah <= TANAH_LEMBAP_MAX) {
+    if (nilai <= TANAH_MAX_WASPADA) {
         return {
-            status: "WARNING",
-            keterangan: "Tanah terlalu lembap (di atas 60% hingga 70%).",
+            status: "WASPADA",
             kelas: "waspada",
-            level: 1
+            detail: "Kelembapan tanah cukup tinggi."
         };
     }
 
     return {
         status: "KRITIS",
-        keterangan: "Tanah terlalu basah (di atas 70%).",
         kelas: "bahaya",
-        level: 2
+        detail: "Kondisi tanah terlalu basah."
     };
 }
 
-// ==========================================
-// 10. ANALISIS TCS3200
-// ==========================================
 
-function analisisTCS3200(status, keteranganDatabase = null) {
-    if (!status || !STATUS_TCS3200[status]) {
+/* =========================================================
+   10. ANALISIS WARNA TCS3200
+   ========================================================= */
+
+function analisisTCS(data) {
+
+    const kode = String(
+        data.status_tcs3200 || ""
+    ).toUpperCase().trim();
+
+    if (kode === "K0") {
         return {
-            kode: "--",
-            label: "Belum Ada Klasifikasi",
-            keterangan: "Data klasifikasi warna daun belum tersedia.",
-            kelas: "info"
+            kode: "K0",
+            status: "Warna sesuai acuan",
+            kelas: "normal",
+            detail:
+                "Karakteristik warna daun berada dalam rentang referensi."
         };
     }
 
-    const hasil = STATUS_TCS3200[status];
+    if (kode === "K1") {
+        return {
+            kode: "K1",
+            status: "Perubahan warna terdeteksi",
+            kelas: "waspada",
+            detail:
+                "Terdapat penyimpangan warna dibandingkan dengan rentang acuan."
+        };
+    }
+
+    if (kode === "K2") {
+        return {
+            kode: "K2",
+            status: "Penyimpangan warna signifikan",
+            kelas: "bahaya",
+            detail:
+                "Perbedaan karakteristik warna daun cukup besar dari rentang acuan."
+        };
+    }
 
     return {
-        ...hasil,
-        keterangan: keteranganDatabase || hasil.keterangan
+        kode: "--",
+        status: "Belum diklasifikasikan",
+        kelas: "info",
+        detail:
+            "Klasifikasi warna daun belum tersedia."
     };
 }
 
-// ==========================================
-// 11. MENAMPILKAN STATUS KARTU
-// ==========================================
 
-function tampilkanStatusKartu(id, hasil) {
-    const target = el(id);
+/* =========================================================
+   11. STATUS KESELURUHAN LINGKUNGAN
+   ========================================================= */
 
-    if (!target) return;
+function analisisKeseluruhan(suhu, udara, tanah) {
 
-    target.textContent = hasil.status || hasil.label;
-    target.className = `sensor-state ${hasil.kelas}`;
-}
+    const analisis = [
+        analisisSuhu(suhu),
+        analisisUdara(udara),
+        analisisTanah(tanah)
+    ];
 
-// ==========================================
-// 12. KESIMPULAN KONDISI LINGKUNGAN
-// ==========================================
+    const jumlahData = [
+        suhu,
+        udara,
+        tanah
+    ].filter(nilai => nilai !== null).length;
 
-function hitungStatusLingkungan(suhu, udara, tanah) {
-    const hasil = [suhu, udara, tanah];
+    if (jumlahData === 0) {
+        return {
+            status: "BELUM ADA DATA",
+            kelas: "info",
+            pesan: "Belum tersedia pembacaan sensor."
+        };
+    }
 
-    if (hasil.some(item => item.status === "TIDAK ADA DATA")) {
+    const kritis = analisis.filter(
+        item => item.status === "KRITIS"
+    );
+
+    const waspada = analisis.filter(
+        item => item.status === "WASPADA"
+    );
+
+    if (kritis.length > 0) {
+
+        const penyebab = [];
+
+        if (suhu !== null && analisisSuhu(suhu).status === "KRITIS") {
+            penyebab.push("suhu");
+        }
+
+        if (udara !== null && analisisUdara(udara).status === "KRITIS") {
+            penyebab.push("kelembapan udara");
+        }
+
+        if (tanah !== null && analisisTanah(tanah).status === "KRITIS") {
+            penyebab.push("kelembapan tanah");
+        }
+
+        return {
+            status: "KRITIS",
+            kelas: "berisiko",
+            pesan:
+                "Perlu perhatian: " +
+                penyebab.join(", ") +
+                " berada pada kondisi kritis."
+        };
+    }
+
+    if (waspada.length > 0) {
+
+        const penyebab = [];
+
+        if (suhu !== null && analisisSuhu(suhu).status === "WASPADA") {
+            penyebab.push("suhu");
+        }
+
+        if (udara !== null && analisisUdara(udara).status === "WASPADA") {
+            penyebab.push("kelembapan udara");
+        }
+
+        if (tanah !== null && analisisTanah(tanah).status === "WASPADA") {
+            penyebab.push("kelembapan tanah");
+        }
+
+        return {
+            status: "WASPADA",
+            kelas: "waspada",
+            pesan:
+                "Perlu pemantauan: " +
+                penyebab.join(", ") +
+                " berada di luar rentang normal."
+        };
+    }
+
+    if (jumlahData < 3) {
         return {
             status: "DATA BELUM LENGKAP",
             kelas: "info",
-            keterangan:
-                "Menunggu seluruh pembacaan sensor lingkungan tersedia."
-        };
-    }
-
-    const masalah = hasil.filter(item => item.level > 0);
-
-    const kritis = masalah.some(item => item.level === 2);
-    const warning = masalah.some(item => item.level === 1);
-
-    if (kritis) {
-        return {
-            status: "KRITIS",
-            kelas: "bahaya",
-            keterangan:
-                masalah.map(item => item.keterangan).join(" ") +
-                " Perlu pemeriksaan kondisi lingkungan."
-        };
-    }
-
-    if (warning) {
-        return {
-            status: "WARNING",
-            kelas: "waspada",
-            keterangan:
-                masalah.map(item => item.keterangan).join(" ") +
-                " Perlu pemantauan lebih lanjut."
+            pesan:
+                "Sebagian parameter sensor belum memiliki data."
         };
     }
 
     return {
         status: "NORMAL",
         kelas: "normal",
-        keterangan:
-            "Seluruh parameter lingkungan berada dalam batas normal."
+        pesan:
+            "Seluruh parameter lingkungan berada dalam rentang normal."
     };
 }
 
-function tampilkanKesimpulan(suhu, udara, tanah) {
-    const badge = el("statusRisiko");
-    const pesan = el("pesanKesimpulan");
 
-    if (!badge || !pesan) return;
+/* =========================================================
+   12. MENAMPILKAN KARTU SENSOR
+   ========================================================= */
 
-    const hasil = hitungStatusLingkungan(suhu, udara, tanah);
+function tampilkanKartuSensor(data) {
 
-    badge.textContent = hasil.status;
-    badge.className = "risk-badge";
-
-    if (hasil.kelas === "bahaya") {
-        badge.classList.add("berisiko");
-    } else if (hasil.kelas === "waspada") {
-        badge.classList.add("waspada");
-    } else if (hasil.kelas === "normal") {
-        badge.classList.add("normal");
-    }
-
-    pesan.textContent = hasil.keterangan;
-}
-
-// ==========================================
-// 13. MEMPERBARUI KARTU DAN PANEL
-// ==========================================
-
-function loadLatestData(data) {
-    if (!data.length) {
-        if (el("connectionStatus")) {
-            el("connectionStatus").textContent = "Belum ada data sensor";
-        }
-        return;
-    }
-
-    const terbaru = data[data.length - 1];
-
-    const suhu = terbaru.suhu;
-    const udara = terbaru.kelembapan_udara;
-    const tanah = terbaru.kelembapan_tanah;
-
-    const red = terbaru.tcs3200_red;
-    const green = terbaru.tcs3200_green;
-    const blue = terbaru.tcs3200_blue;
+    const suhu = data.suhu;
+    const udara = data.kelembapan_udara;
+    const tanah = data.kelembapan_tanah;
 
     const hasilSuhu = analisisSuhu(suhu);
     const hasilUdara = analisisUdara(udara);
     const hasilTanah = analisisTanah(tanah);
+    const hasilTCS = analisisTCS(data);
 
-    const hasilTCS = analisisTCS3200(
-        terbaru.status_tcs3200,
-        terbaru.keterangan_tcs3200
+    // Suhu
+    ubahTeks(
+        "suhu",
+        suhu === null ? "-- °C" : `${formatAngka(suhu)} °C`
     );
 
-    // KARTU SUHU
-    if (el("suhu")) {
-        el("suhu").textContent =
-            suhu === null ? "-- °C" : suhu.toFixed(1) + " °C";
-    }
-
-    // KARTU KELEMBAPAN UDARA
-    if (el("kelembapanUdara")) {
-        el("kelembapanUdara").textContent =
-            udara === null ? "-- %" : udara.toFixed(1) + " %";
-    }
-
-    // KARTU KELEMBAPAN TANAH
-    if (el("kelembapanTanah")) {
-        el("kelembapanTanah").textContent =
-            tanah === null ? "-- %" : tanah.toFixed(1) + " %";
-    }
-
-    // STATUS KARTU
-    tampilkanStatusKartu("suhuKondisi", hasilSuhu);
-    tampilkanStatusKartu("udaraKondisi", hasilUdara);
-    tampilkanStatusKartu("tanahKondisi", hasilTanah);
-
-    if (el("tcsKondisi")) {
-        el("tcsKondisi").textContent = hasilTCS.label;
-        el("tcsKondisi").className =
-            `sensor-state ${hasilTCS.kelas}`;
-    }
-
-    // PANEL NILAI SENSOR
-    if (el("suhuStatus")) {
-        el("suhuStatus").textContent =
-            suhu === null ? "--" : suhu.toFixed(1) + " °C";
-    }
-
-    if (el("udaraStatus")) {
-        el("udaraStatus").textContent =
-            udara === null ? "--" : udara.toFixed(1) + " %";
-    }
-
-    if (el("tanahStatus")) {
-        el("tanahStatus").textContent =
-            tanah === null ? "--" : tanah.toFixed(1) + " %";
-    }
-
-    // DETAIL STATUS LINGKUNGAN
-    if (el("suhuStatusDetail")) {
-        el("suhuStatusDetail").textContent =
-            hasilSuhu.status + " — " + hasilSuhu.keterangan;
-    }
-
-    if (el("udaraStatusDetail")) {
-        el("udaraStatusDetail").textContent =
-            hasilUdara.status + " — " + hasilUdara.keterangan;
-    }
-
-    if (el("tanahStatusDetail")) {
-        el("tanahStatusDetail").textContent =
-            hasilTanah.status + " — " + hasilTanah.keterangan;
-    }
-
-    // PANEL TCS3200
-    if (el("tcsStatusDetail")) {
-        el("tcsStatusDetail").textContent = hasilTCS.label;
-    }
-
-    if (el("tcsPanelKeterangan")) {
-        el("tcsPanelKeterangan").textContent =
-            hasilTCS.keterangan +
-            " Klasifikasi ini merupakan indikasi berdasarkan warna, bukan diagnosis pasti jamur.";
-    }
-
-    if (el("tcsRed")) {
-        el("tcsRed").textContent = formatAngka(red, 0);
-    }
-
-    if (el("tcsGreen")) {
-        el("tcsGreen").textContent = formatAngka(green, 0);
-    }
-
-    if (el("tcsBlue")) {
-        el("tcsBlue").textContent = formatAngka(blue, 0);
-    }
-
-    // KESIMPULAN LINGKUNGAN
-    tampilkanKesimpulan(
-        hasilSuhu,
-        hasilUdara,
-        hasilTanah
+    setStatusTampilan(
+        "suhuKondisi",
+        hasilSuhu.status,
+        hasilSuhu.kelas
     );
 
-    // WAKTU PEMBARUAN
-    if (el("lastUpdate")) {
-        el("lastUpdate").textContent =
-            "Pembaruan terakhir: " + formatWaktu(terbaru.waktu) + " WIB";
-    }
+    ubahTeks("suhuStatus", hasilSuhu.status);
+    ubahTeks("suhuStatusDetail", hasilSuhu.detail);
 
-    // STATUS KONEKSI
-    if (el("connectionStatus")) {
-        el("connectionStatus").textContent =
-            "Terhubung ke Supabase";
-    }
-}
 
-// ==========================================
-// 14. RIWAYAT SENSOR
-// ==========================================
+    // Kelembapan udara
+    ubahTeks(
+        "kelembapanUdara",
+        udara === null ? "-- %" : `${formatAngka(udara)} %`
+    );
 
-function loadHistory(data) {
-    const table = el("historyTable");
+    setStatusTampilan(
+        "udaraKondisi",
+        hasilUdara.status,
+        hasilUdara.kelas
+    );
 
-    if (!table) return;
+    ubahTeks("udaraStatus", hasilUdara.status);
+    ubahTeks("udaraStatusDetail", hasilUdara.detail);
 
-    if (!data.length) {
-        table.innerHTML =
-            '<tr><td colspan="8">Belum ada data sensor</td></tr>';
 
-        updateChart([]);
-        return;
-    }
+    // Kelembapan tanah
+    ubahTeks(
+        "kelembapanTanah",
+        tanah === null ? "-- %" : `${formatAngka(tanah)} %`
+    );
 
-    const terbaruDulu = data.slice().reverse();
+    setStatusTampilan(
+        "tanahKondisi",
+        hasilTanah.status,
+        hasilTanah.kelas
+    );
 
-    table.innerHTML = terbaruDulu.map(item => {
-        const hasilTCS = analisisTCS3200(
-            item.status_tcs3200,
-            item.keterangan_tcs3200
-        );
+    ubahTeks("tanahStatus", hasilTanah.status);
+    ubahTeks("tanahStatusDetail", hasilTanah.detail);
 
-        return `
-            <tr>
-                <td>${escapeHTML(formatWaktu(item.waktu))}</td>
 
-                <td>${item.suhu === null ? "-" : item.suhu.toFixed(1)}</td>
+    // TCS3200
+    ubahTeks("tcs3200", hasilTCS.kode);
 
-                <td>
-                    ${item.kelembapan_udara === null
-                        ? "-"
-                        : item.kelembapan_udara.toFixed(1)}
-                </td>
+    setStatusTampilan(
+        "tcsKondisi",
+        hasilTCS.status,
+        hasilTCS.kelas
+    );
 
-                <td>
-                    ${item.kelembapan_tanah === null
-                        ? "-"
-                        : item.kelembapan_tanah.toFixed(1)}
-                </td>
+    ubahTeks("tcsStatusDetail", hasilTCS.status);
 
-                <td>
-                    ${item.tcs3200_red === null
-                        ? "-"
-                        : item.tcs3200_red.toFixed(0)}
-                </td>
+    ubahTeks(
+        "tcsPanelKeterangan",
+        data.keterangan_tcs3200 || hasilTCS.detail
+    );
 
-                <td>
-                    ${item.tcs3200_green === null
-                        ? "-"
-                        : item.tcs3200_green.toFixed(0)}
-                </td>
 
-                <td>
-                    ${item.tcs3200_blue === null
-                        ? "-"
-                        : item.tcs3200_blue.toFixed(0)}
-                </td>
+    // Nilai RGB
+    ubahTeks(
+        "tcsRed",
+        formatAngka(data.tcs3200_red, 2)
+    );
 
-                <td class="table-status">
-                    ${escapeHTML(hasilTCS.label)}
-                </td>
-            </tr>
-        `;
-    }).join("");
+    ubahTeks(
+        "tcsGreen",
+        formatAngka(data.tcs3200_green, 2)
+    );
 
-    updateChart(data);
-}
+    ubahTeks(
+        "tcsBlue",
+        formatAngka(data.tcs3200_blue, 2)
+    );
 
-// ==========================================
-// 15. GRAFIK SENSOR LINGKUNGAN
-// ==========================================
 
-function updateChart(data) {
-    const canvas = el("sensorChart");
-
-    if (!canvas || typeof Chart === "undefined") return;
-
-    const labels = data.map(item => formatJam(item.waktu));
-
-    const chartData = {
-        labels,
-
-        datasets: [
-            {
-                label: "Suhu (°C)",
-                data: data.map(item => item.suhu),
-                borderColor: "#e67e22",
-                backgroundColor: "rgba(230,126,34,0.1)",
-                tension: 0.3,
-                spanGaps: true
-            },
-            {
-                label: "Kelembapan Udara (%)",
-                data: data.map(item => item.kelembapan_udara),
-                borderColor: "#3498db",
-                backgroundColor: "rgba(52,152,219,0.1)",
-                tension: 0.3,
-                spanGaps: true
-            },
-            {
-                label: "Kelembapan Tanah (%)",
-                data: data.map(item => item.kelembapan_tanah),
-                borderColor: "#27ae60",
-                backgroundColor: "rgba(39,174,96,0.1)",
-                tension: 0.3,
-                spanGaps: true
-            }
-        ]
-    };
-
-    if (sensorChart === null) {
-        sensorChart = new Chart(canvas, {
-            type: "line",
-            data: chartData,
-
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-
-                interaction: {
-                    intersect: false,
-                    mode: "index"
-                },
-
-                plugins: {
-                    legend: {
-                        position: "bottom"
-                    }
-                },
-
-                scales: {
-                    y: {
-                        beginAtZero: true
-                    }
-                }
-            }
-        });
-    } else {
-        sensorChart.data = chartData;
-        sensorChart.update();
-    }
-}
-
-// ==========================================
-// 16. STATUS RISIKO UNTUK CSV
-// ==========================================
-
-function statusRisikoCSV(item) {
-    const suhu = analisisSuhu(item.suhu);
-    const udara = analisisUdara(item.kelembapan_udara);
-    const tanah = analisisTanah(item.kelembapan_tanah);
-
-    return hitungStatusLingkungan(
+    // Status keseluruhan lingkungan
+    const keseluruhan = analisisKeseluruhan(
         suhu,
         udara,
         tanah
-    ).status;
+    );
+
+    setStatusTampilan(
+        "statusRisiko",
+        keseluruhan.status,
+        keseluruhan.kelas
+    );
+
+    ubahTeks(
+        "pesanKesimpulan",
+        keseluruhan.pesan
+    );
+
+    ubahTeks(
+        "lastUpdate",
+        `Pembaruan terakhir: ${formatWaktu(data.waktu)} WIB`
+    );
 }
 
-// ==========================================
-// 17. DOWNLOAD RIWAYAT SENSOR KE CSV
-// ==========================================
 
-async function downloadCSV() {
-    const tombol = el("downloadCSV");
+/* =========================================================
+   13. MEMBUAT GRAFIK SENSOR
+   ========================================================= */
 
-    try {
-        if (tombol) {
-            tombol.disabled = true;
-            tombol.textContent = "Mengunduh...";
+function buatGrafik(data) {
+
+    const canvas = elemen("sensorChart");
+
+    if (!canvas || typeof Chart === "undefined") {
+        console.warn(
+            "Canvas grafik atau Chart.js tidak ditemukan."
+        );
+        return;
+    }
+
+    const urut = [...data].reverse();
+
+    const labels = urut.map(item =>
+        formatJam(item.waktu)
+    );
+
+    const suhu = urut.map(item =>
+        item.suhu
+    );
+
+    const udara = urut.map(item =>
+        item.kelembapan_udara
+    );
+
+    const tanah = urut.map(item =>
+        item.kelembapan_tanah
+    );
+
+    if (chartSensor) {
+        chartSensor.destroy();
+    }
+
+    chartSensor = new Chart(canvas, {
+
+        type: "line",
+
+        data: {
+            labels: labels,
+
+            datasets: [
+
+                {
+                    label: "Suhu (°C)",
+                    data: suhu,
+                    borderColor: "#e67e22",
+                    backgroundColor: "rgba(230,126,34,0.10)",
+                    tension: 0.35,
+                    spanGaps: true
+                },
+
+                {
+                    label: "Kelembapan Udara (%)",
+                    data: udara,
+                    borderColor: "#2980b9",
+                    backgroundColor: "rgba(41,128,185,0.10)",
+                    tension: 0.35,
+                    spanGaps: true
+                },
+
+                {
+                    label: "Kelembapan Tanah (%)",
+                    data: tanah,
+                    borderColor: "#16803c",
+                    backgroundColor: "rgba(22,128,60,0.10)",
+                    tension: 0.35,
+                    spanGaps: true
+                }
+
+            ]
+        },
+
+        options: {
+
+            responsive: true,
+            maintainAspectRatio: false,
+
+            interaction: {
+                mode: "index",
+                intersect: false
+            },
+
+            plugins: {
+
+                legend: {
+                    position: "bottom"
+                },
+
+                tooltip: {
+                    enabled: true
+                }
+
+            },
+
+            scales: {
+
+                x: {
+                    title: {
+                        display: true,
+                        text: "Waktu Pembacaan"
+                    }
+                },
+
+                y: {
+                    beginAtZero: false,
+                    title: {
+                        display: true,
+                        text: "Nilai Sensor"
+                    }
+                }
+
+            }
+
         }
 
-        const rows = await ambilDataSupabase();
+    });
+}
 
-        if (!rows.length) {
-            alert("Belum ada data sensor untuk diunduh!");
-            return;
-        }
 
-        const data = kelompokkanData(rows);
+/* =========================================================
+   14. MENAMPILKAN TABEL RIWAYAT
+   ========================================================= */
 
-        const header = [
-            "Waktu WIB",
-            "Suhu (°C)",
-            "Kelembapan Udara (%)",
-            "Kelembapan Tanah (%)",
-            "TCS3200 Red",
-            "TCS3200 Green",
-            "TCS3200 Blue",
-            "Kode Status TCS3200",
-            "Label TCS3200",
-            "Keterangan TCS3200",
-            "Status Risiko Lingkungan"
+function tampilkanRiwayat(data) {
+
+    const tbody = elemen("historyTable");
+
+    if (!tbody) return;
+
+    tbody.innerHTML = "";
+
+    if (!data || data.length === 0) {
+
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="8">Belum ada data sensor.</td>
+            </tr>
+        `;
+
+        return;
+    }
+
+    data.forEach(item => {
+
+        const tr = document.createElement("tr");
+
+        const waktu = formatWaktu(item.waktu);
+
+        const suhu = item.suhu === null
+            ? "--"
+            : formatAngka(item.suhu);
+
+        const udara = item.kelembapan_udara === null
+            ? "--"
+            : formatAngka(item.kelembapan_udara);
+
+        const tanah = item.kelembapan_tanah === null
+            ? "--"
+            : formatAngka(item.kelembapan_tanah);
+
+        const red = formatAngka(item.tcs3200_red, 2);
+        const green = formatAngka(item.tcs3200_green, 2);
+        const blue = formatAngka(item.tcs3200_blue, 2);
+
+        const tcs = analisisTCS(item);
+
+        const nilai = [
+            waktu,
+            suhu,
+            udara,
+            tanah,
+            red,
+            green,
+            blue,
+            tcs.kode
         ];
 
-        const csvRows = data.map(item => {
-            const hasilTCS = analisisTCS3200(
-                item.status_tcs3200,
-                item.keterangan_tcs3200
-            );
+        nilai.forEach((teks, index) => {
 
-            return [
-                formatWaktu(item.waktu),
-                item.suhu ?? "",
-                item.kelembapan_udara ?? "",
-                item.kelembapan_tanah ?? "",
-                item.tcs3200_red ?? "",
-                item.tcs3200_green ?? "",
-                item.tcs3200_blue ?? "",
-                hasilTCS.kode,
-                hasilTCS.label,
-                hasilTCS.keterangan,
-                statusRisikoCSV(item)
-            ];
+            const td = document.createElement("td");
+
+            td.textContent = teks;
+
+            if (index === 7) {
+                td.className = "table-status";
+            }
+
+            tr.appendChild(td);
         });
 
-        const csvContent = [
-            header,
-            ...csvRows
-        ].map(row =>
-            row.map(value =>
-                `"${String(value ?? "").replace(/"/g, '""')}"`
-            ).join(";")
-        ).join("\r\n");
+        tbody.appendChild(tr);
+    });
+}
 
-        const blob = new Blob(
-            ["\uFEFF" + csvContent],
-            { type: "text/csv;charset=utf-8;" }
+
+/* =========================================================
+   15. DOWNLOAD DATA CSV
+   ========================================================= */
+
+function downloadCSV() {
+
+    if (!dataTerbaru || dataTerbaru.length === 0) {
+
+        alert("Belum ada data yang dapat diunduh.");
+
+        return;
+    }
+
+    const header = [
+        "Waktu",
+        "Suhu (C)",
+        "Kelembapan Udara (%)",
+        "Kelembapan Tanah (%)",
+        "TCS3200 Red",
+        "TCS3200 Green",
+        "TCS3200 Blue",
+        "Status Lingkungan",
+        "Status TCS3200",
+        "Keterangan TCS3200"
+    ];
+
+    const baris = dataTerbaru.map(item => {
+
+        const statusLingkungan = analisisKeseluruhan(
+            item.suhu,
+            item.kelembapan_udara,
+            item.kelembapan_tanah
         );
 
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
+        const statusTCS = analisisTCS(item);
 
-        link.href = url;
-        link.download = "RubberGuard_Riwayat_Sensor.csv";
+        return [
+            formatWaktu(item.waktu),
+            item.suhu ?? "",
+            item.kelembapan_udara ?? "",
+            item.kelembapan_tanah ?? "",
+            item.tcs3200_red ?? "",
+            item.tcs3200_green ?? "",
+            item.tcs3200_blue ?? "",
+            statusLingkungan.status,
+            statusTCS.kode,
+            item.keterangan_tcs3200 || statusTCS.detail
+        ];
+    });
 
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+    const semuaBaris = [header, ...baris];
 
-        URL.revokeObjectURL(url);
+    const csv = semuaBaris.map(row =>
 
-    } catch (error) {
-        console.error("Gagal mengunduh CSV:", error);
-        alert("Gagal mengunduh data CSV. Periksa koneksi Supabase.");
-    } finally {
-        if (tombol) {
-            tombol.disabled = false;
-            tombol.textContent = "⬇ Download CSV";
+        row.map(nilai => {
+
+            const teks = String(nilai ?? "")
+                .replace(/"/g, '""');
+
+            return `"${teks}"`;
+
+        }).join(",")
+
+    ).join("\n");
+
+    const blob = new Blob(
+        ["\uFEFF" + csv],
+        {
+            type: "text/csv;charset=utf-8;"
         }
+    );
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+
+    link.download =
+        `RubberGuard_Riwayat_${new Date().toISOString().slice(0, 10)}.csv`;
+
+    document.body.appendChild(link);
+
+    link.click();
+
+    document.body.removeChild(link);
+
+    URL.revokeObjectURL(url);
+}
+
+
+/* =========================================================
+   16. STATUS KONEKSI DASHBOARD
+   ========================================================= */
+
+function statusKoneksi(berhasil) {
+
+    const el = elemen("connectionStatus");
+
+    if (!el) return;
+
+    if (berhasil) {
+        el.textContent = "Terhubung ke Supabase";
+    } else {
+        el.textContent = "Gagal terhubung ke Supabase";
     }
 }
 
-// ==========================================
-// 18. REFRESH DASHBOARD
-// ==========================================
+
+/* =========================================================
+   17. REFRESH DASHBOARD
+   ========================================================= */
 
 async function refreshDashboard() {
+
     if (sedangMemuat) return;
 
     sedangMemuat = true;
 
     try {
-        const rows = await ambilDataSupabase();
-        const data = kelompokkanData(rows);
 
-        loadLatestData(data);
-        loadHistory(data);
+        const rows = await ambilDataSupabase();
+
+        const hasil = kelompokkanData(rows);
+
+        if (hasil.length === 0) {
+
+            statusKoneksi(false);
+
+            ubahTeks(
+                "pesanKesimpulan",
+                "Belum ada data sensor di Supabase."
+            );
+
+            tampilkanRiwayat([]);
+
+            return;
+        }
+
+        dataTerbaru = hasil;
+
+        // Data terbaru
+        const terbaru = dataTerbaru[0];
+
+        tampilkanKartuSensor(terbaru);
+
+        // Grafik
+        dataGrafik = [...dataTerbaru];
+
+        buatGrafik(dataGrafik);
+
+        // Tabel riwayat
+        tampilkanRiwayat(dataTerbaru);
+
+        // Status koneksi
+        statusKoneksi(true);
 
         console.log(
-            "RubberGuard: data berhasil diperbarui.",
-            data.length,
-            "kelompok pembacaan."
+            "Data RubberGuard berhasil diperbarui:",
+            terbaru
         );
 
     } catch (error) {
+
         console.error(
             "Kesalahan mengambil data Supabase:",
             error
         );
 
-        if (el("connectionStatus")) {
-            el("connectionStatus").textContent =
-                "Gagal terhubung ke Supabase";
-        }
+        statusKoneksi(false);
+
+        ubahTeks(
+            "pesanKesimpulan",
+            error.message
+        );
+
     } finally {
+
         sedangMemuat = false;
+
     }
 }
 
-// ==========================================
-// 19. TOMBOL DOWNLOAD CSV
-// ==========================================
 
-const tombolDownload = el("downloadCSV");
+/* =========================================================
+   18. TOMBOL DOWNLOAD CSV
+   ========================================================= */
 
-if (tombolDownload) {
-    tombolDownload.addEventListener(
-        "click",
-        downloadCSV
+document.addEventListener("DOMContentLoaded", () => {
+
+    const tombolDownload = elemen("downloadCSV");
+
+    if (tombolDownload) {
+        tombolDownload.addEventListener(
+            "click",
+            downloadCSV
+        );
+    }
+
+    // Pengambilan data pertama
+    refreshDashboard();
+
+    // Pembaruan otomatis setiap 5 detik
+    setInterval(
+        refreshDashboard,
+        REFRESH_INTERVAL
     );
-}
 
-// ==========================================
-// 20. MENJALANKAN DASHBOARD
-// ==========================================
-
-refreshDashboard();
-
-setInterval(
-    refreshDashboard,
-    INTERVAL_REFRESH
-);
+});
