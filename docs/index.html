@@ -180,6 +180,7 @@ body {
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 0.2px;
+    line-height: 1.5;
 }
 
 .sensor-state.normal {
@@ -200,11 +201,6 @@ body {
 .sensor-state.info {
     background: #dbeafe;
     color: #1e40af;
-}
-
-.sensor-state.pendukung {
-    background: #e0e7ff;
-    color: #3730a3;
 }
 
 .hero-title {
@@ -352,7 +348,7 @@ body {
 .status-name {
     color: #667085;
     font-size: 12px;
-    line-height: 1.5;
+    line-height: 1.6;
 }
 
 .status-value {
@@ -360,33 +356,98 @@ body {
     font-size: 14px;
     font-weight: 700;
     margin-top: 6px;
+    line-height: 1.5;
 }
 
 .status-icon {
     font-size: 23px;
 }
 
-.gas-meter {
-    height: 10px;
-    background: #e8edf0;
-    border-radius: 20px;
-    overflow: hidden;
+/* RGB DISPLAY */
+
+.rgb-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+    margin-top: 14px;
+}
+
+.rgb-box {
+    padding: 12px 7px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    text-align: center;
+}
+
+.rgb-box strong {
+    display: block;
+    font-size: 11px;
+    color: #667085;
+    margin-bottom: 6px;
+}
+
+.rgb-box span {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--dark-green);
+}
+
+/* PANDUAN KLASIFIKASI TCS3200 */
+
+.tcs-guide {
+    margin-top: 15px;
+    padding: 14px;
+    background: #f7faf8;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.tcs-guide h4 {
+    font-size: 12px;
+    margin-bottom: 12px;
+}
+
+.tcs-guide-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 9px 0;
+    border-bottom: 1px solid #e6edf0;
+}
+
+.tcs-guide-item:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.tcs-guide-item strong {
+    font-size: 11px;
+}
+
+.tcs-guide-item span {
+    font-size: 10px;
+    color: #667085;
+    line-height: 1.5;
+}
+
+.k0-text {
+    color: #166534;
+}
+
+.k1-text {
+    color: #92400e;
+}
+
+.k2-text {
+    color: #991b1b;
+}
+
+.tcs-info {
     margin-top: 12px;
-}
-
-.gas-meter-fill {
-    width: 0%;
-    height: 100%;
-    border-radius: 20px;
-    background: linear-gradient(90deg, #38b65a, #f0c33c, #ed5b4c);
-    transition: width 0.4s;
-}
-
-.gas-info {
-    margin-top: 9px;
     color: var(--muted);
     font-size: 10px;
-    line-height: 1.5;
+    line-height: 1.6;
 }
 
 /* TABLE */
@@ -403,7 +464,7 @@ body {
 table {
     width: 100%;
     border-collapse: collapse;
-    min-width: 620px;
+    min-width: 1000px;
 }
 
 th {
@@ -418,10 +479,16 @@ td {
     padding: 14px;
     border-bottom: 1px solid #edf1f3;
     font-size: 12px;
+    line-height: 1.5;
 }
 
 tbody tr:hover {
     background: #f8fcf8;
+}
+
+.table-status {
+    font-weight: 700;
+    min-width: 230px;
 }
 
 /* FOOTER */
@@ -590,11 +657,11 @@ tbody tr:hover {
                 </div>
 
                 <div class="sensor-card">
-                    <div class="sensor-icon">〰️</div>
-                    <div class="sensor-label">Respons Gas MQ-135</div>
-                    <div class="sensor-value" id="mq135">-- %</div>
-                    <div class="sensor-note">Respons relatif terhadap baseline (%)</div>
-                    <div class="sensor-state info" id="gasKondisi">Menunggu data...</div>
+                    <div class="sensor-icon">🍃</div>
+                    <div class="sensor-label">Sensor Warna Daun</div>
+                    <div class="sensor-value" id="tcs3200">RGB</div>
+                    <div class="sensor-note">Sensor Warna TCS3200</div>
+                    <div class="sensor-state info" id="tcsKondisi">Menunggu data...</div>
                 </div>
 
             </div>
@@ -614,7 +681,7 @@ tbody tr:hover {
             </div>
 
             <div class="overall-status">
-                <strong>🌿 STATUS KESELURUHAN POHON</strong>
+                <strong>🌿 STATUS KESELURUHAN LINGKUNGAN</strong>
 
                 <span class="risk-badge" id="statusRisiko">
                     Menunggu data...
@@ -636,8 +703,8 @@ tbody tr:hover {
 
             <div class="card-header">
                 <div>
-                    <h3>🌿 Tren Sensor</h3>
-                    <p>Riwayat pembacaan sensor dari Supabase</p>
+                    <h3>🌿 Tren Sensor Lingkungan</h3>
+                    <p>Riwayat suhu dan kelembapan dari Supabase</p>
                 </div>
                 <span class="badge">Data Sensor</span>
             </div>
@@ -686,21 +753,80 @@ tbody tr:hover {
                     <div class="status-icon">🌱</div>
                 </div>
 
+                <!-- TCS3200 -->
                 <div class="status-item">
                     <div style="flex:1">
-                        <div class="status-name">Respons Gas MQ-135</div>
-                        <div class="status-value" id="gasStatusDetail">ADC: --</div>
-                        <div class="status-name" id="gasPanelKeterangan">Menunggu pembacaan respons gas.</div>
 
-                        <div class="gas-meter">
-                            <div class="gas-meter-fill" id="gasMeterFill"></div>
+                        <div class="status-name">Pemeriksaan Warna Daun - TCS3200</div>
+
+                        <div class="status-value" id="tcsStatusDetail">
+                            Menunggu data...
                         </div>
 
-                        <div class="gas-info">
-                            Indikator menunjukkan respons relatif terhadap baseline, bukan konsentrasi PPM.
+                        <div class="status-name" id="tcsPanelKeterangan">
+                            Menunggu pembacaan warna daun.
                         </div>
+
+                        <div class="rgb-grid">
+
+                            <div class="rgb-box">
+                                <strong>RED</strong>
+                                <span id="tcsRed">--</span>
+                            </div>
+
+                            <div class="rgb-box">
+                                <strong>GREEN</strong>
+                                <span id="tcsGreen">--</span>
+                            </div>
+
+                            <div class="rgb-box">
+                                <strong>BLUE</strong>
+                                <span id="tcsBlue">--</span>
+                            </div>
+
+                        </div>
+
                     </div>
-                    <div class="status-icon">〰️</div>
+
+                    <div class="status-icon">🍃</div>
+                </div>
+
+            </div>
+
+            <!-- PANDUAN KLASIFIKASI -->
+            <div class="tcs-guide">
+
+                <h4>📋 Klasifikasi Warna Daun</h4>
+
+                <div class="tcs-guide-item">
+                    <strong class="k0-text">
+                        K0 | Warna Daun Sesuai Acuan
+                    </strong>
+                    <span>
+                        Karakteristik warna daun berada dalam rentang referensi daun sehat.
+                    </span>
+                </div>
+
+                <div class="tcs-guide-item">
+                    <strong class="k1-text">
+                        K1 | Perubahan Warna Terdeteksi
+                    </strong>
+                    <span>
+                        Terdapat perbedaan karakteristik warna daun dibandingkan dengan rentang acuan.
+                    </span>
+                </div>
+
+                <div class="tcs-guide-item">
+                    <strong class="k2-text">
+                        K2 | Penyimpangan Warna Signifikan
+                    </strong>
+                    <span>
+                        Perbedaan karakteristik warna daun cukup besar dari rentang acuan.
+                    </span>
+                </div>
+
+                <div class="tcs-info">
+                    Hasil pembacaan TCS3200 merupakan indikator awal perubahan karakteristik warna daun dan memerlukan pemeriksaan lebih lanjut. Hasil ini bukan diagnosis pasti penyakit JAP.
                 </div>
 
             </div>
@@ -718,7 +844,6 @@ tbody tr:hover {
                 <p>Riwayat pembacaan sensor yang tersimpan di Supabase</p>
             </div>
 
-            <!-- TOMBOL DOWNLOAD CSV -->
             <button id="downloadCSV" class="badge"
                 style="border:none; cursor:pointer; font-family:Inter,sans-serif;">
                 ⬇ Download CSV
@@ -727,33 +852,38 @@ tbody tr:hover {
 
         <div class="table-wrapper">
             <table>
+
                 <thead>
                     <tr>
                         <th>Waktu</th>
                         <th>Suhu (°C)</th>
                         <th>Kelembapan Udara (%)</th>
                         <th>Kelembapan Tanah (%)</th>
-                        <th>Respons Gas MQ135 (%)</th>
+                        <th>Red</th>
+                        <th>Green</th>
+                        <th>Blue</th>
+                        <th>Status TCS3200</th>
                     </tr>
                 </thead>
 
                 <tbody id="historyTable">
                     <tr>
-                        <td colspan="5">Menunggu data...</td>
+                        <td colspan="8">Menunggu data...</td>
                     </tr>
                 </tbody>
+
             </table>
         </div>
 
     </section>
 
     <footer class="footer">
-        RubberGuard IoT · Monitoring Lingkungan Pohon Karet
+        RubberGuard IoT · Monitoring Lingkungan dan Pemeriksaan Warna Daun Pohon Karet
     </footer>
 
 </div>
 
-<script src="./app.js?v=3"></script>
+<script src="./app.js?v=4"></script>
 
 </body>
 </html>
