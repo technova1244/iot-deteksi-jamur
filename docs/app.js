@@ -501,7 +501,7 @@ function analisisTCS(data) {
 
     if (kode === "K0") {
         return {
-            label: "Sesuai Acuan",
+            label: "Warna Daun Sehat",
             kelas: "normal",
             detail:
                 "Karakteristik warna daun berada dalam rentang referensi."
@@ -510,7 +510,7 @@ function analisisTCS(data) {
 
     if (kode === "K1") {
         return {
-            label: "Perubahan Warna Terdeteksi",
+            label: "Perubahan Warna Daun Terdeteksi",
             kelas: "waspada",
             detail:
                 "Terdapat penyimpangan warna dibandingkan dengan rentang acuan."
