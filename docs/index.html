@@ -1,689 +1,1208 @@
 
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>RubberGuard IoT - Smart Monitoring</title>
-<link rel="icon" type="image/png" href="./favicon.png">
-
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-<style>
-:root {
-    --green: #16803c;
-    --dark-green: #075c2a;
-    --light-green: #eaf7e9;
-    --background: #f1f6f8;
-    --text: #172033;
-    --muted: #7b8794;
-    --border: #e6edf0;
-}
-
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-}
-
-body {
-    font-family: Inter, sans-serif;
-    background: var(--background);
-    color: var(--text);
-}
-
-.dashboard {
-    max-width: 1500px;
-    margin: auto;
-    padding: 18px;
-}
-
-/* HEADER */
-
-.navbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 18px;
-    padding: 20px 24px;
-    background: white;
-    border-radius: 18px 18px 0 0;
-}
-
-.brand {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.brand-icon {
-    font-size: 35px;
-}
-
-.brand h1 {
-    color: var(--green);
-    font-size: 21px;
-    font-weight: 800;
-}
-
-.brand p {
-    color: var(--muted);
-    font-size: 11px;
-    margin-top: 4px;
-}
-
-.nav-menu {
-    display: flex;
-    gap: 8px;
-}
-
-.nav-menu a {
-    text-decoration: none;
-    color: #647084;
-    padding: 11px 17px;
-    border-radius: 25px;
-    font-size: 13px;
-}
-
-.nav-menu a.active {
-    background: var(--light-green);
-    color: var(--green);
-    font-weight: 700;
-}
-
-.connection {
-    background: var(--light-green);
-    color: var(--green);
-    padding: 10px 14px;
-    border-radius: 25px;
-    font-size: 12px;
-}
-
-.dot {
-    display: inline-block;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #45c65a;
-    margin-right: 7px;
-}
-
-/* HERO */
-
-.hero {
-    position: relative;
-    min-height: 455px;
-    overflow: hidden;
-    color: white;
-    background:
-        linear-gradient(
-            90deg,
-            rgba(4, 45, 20, 0.88),
-            rgba(4, 45, 20, 0.45),
-            rgba(4, 45, 20, 0.15)
-        ),
-        url("https://images.pexels.com/photos/10042307/pexels-photo-10042307.jpeg?auto=compress&cs=tinysrgb&w=1600");
-    background-size: cover;
-    background-position: center;
-}
-
-.hero-content {
-    padding: 28px;
-}
-
-.sensor-cards {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(130px, 170px));
-    gap: 12px;
-}
-
-.sensor-card {
-    padding: 17px;
-    min-height: 175px;
-    border-radius: 16px;
-    background: rgba(255,255,255,0.17);
-    border: 1px solid rgba(255,255,255,0.3);
-    backdrop-filter: blur(12px);
-}
-
-.sensor-icon {
-    font-size: 25px;
-    margin-bottom: 12px;
-}
-
-.sensor-label {
-    font-size: 12px;
-    margin-bottom: 8px;
-}
-
-.sensor-value {
-    font-size: 25px;
-    font-weight: 800;
-    margin-bottom: 8px;
-}
-
-.sensor-note {
-    font-size: 11px;
-    opacity: 0.85;
-    line-height: 1.5;
-}
-
-/* STATUS KARTU SENSOR */
-
-.sensor-state {
-    display: inline-block;
-    margin-top: 10px;
-    padding: 6px 9px;
-    border-radius: 20px;
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 0.2px;
-    line-height: 1.5;
-}
-
-.sensor-state.normal {
-    background: #dcfce7;
-    color: #166534;
-}
-
-.sensor-state.waspada {
-    background: #fef3c7;
-    color: #92400e;
-}
-
-.sensor-state.bahaya {
-    background: #fee2e2;
-    color: #991b1b;
-}
-
-.sensor-state.info {
-    background: #dbeafe;
-    color: #1e40af;
-}
-
-.hero-title {
-    margin-top: 35px;
-}
-
-.hero-title h2 {
-    font-size: 35px;
-    font-weight: 800;
-    margin-bottom: 10px;
-}
-
-.hero-title p {
-    font-size: 15px;
-}
-
-.hero-bottom {
-    position: absolute;
-    bottom: 18px;
-    left: 24px;
-    right: 24px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 15px;
-    padding: 17px 22px;
-    border-radius: 15px;
-    background: rgba(0,35,15,0.75);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255,255,255,0.25);
-}
-
-.hero-bottom strong {
-    font-size: 13px;
-}
-
-.hero-bottom p {
-    font-size: 11px;
-    margin-top: 5px;
-    opacity: 0.85;
-}
-
-/* STATUS KESELURUHAN */
-
-.overall-status {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-}
-
-.risk-badge {
-    display: inline-block;
-    width: fit-content;
-    padding: 9px 18px;
-    border-radius: 25px;
-    background: #e5e7eb;
-    color: #374151;
-    font-size: 13px;
-    font-weight: 800;
-}
-
-.risk-badge.normal {
-    background: #dcfce7;
-    color: #166534;
-}
-
-.risk-badge.waspada {
-    background: #fef3c7;
-    color: #92400e;
-}
-
-.risk-badge.berisiko {
-    background: #fee2e2;
-    color: #991b1b;
-}
-
-/* CONTENT */
-
-.content-grid {
-    display: grid;
-    grid-template-columns: 2fr 1fr;
-    gap: 16px;
-    margin-top: 18px;
-}
-
-.card {
-    background: white;
-    border: 1px solid var(--border);
-    border-radius: 18px;
-    padding: 22px;
-    box-shadow: 0 3px 12px rgba(20,50,70,0.04);
-}
-
-.card-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 18px;
-}
-
-.card-header h3 {
-    font-size: 16px;
-    font-weight: 700;
-}
-
-.card-header p {
-    color: var(--muted);
-    font-size: 11px;
-    margin-top: 5px;
-}
-
-.badge {
-    background: var(--light-green);
-    color: var(--green);
-    padding: 8px 12px;
-    border-radius: 20px;
-    font-size: 11px;
-    font-weight: 700;
-}
-
-.chart-container {
-    height: 300px;
-    position: relative;
-}
-
-/* PANEL KONDISI SENSOR */
-
-.status-panel {
-    display: flex;
-    flex-direction: column;
-    gap: 13px;
-}
-
-.status-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    padding: 14px;
-    background: #f7faf8;
-    border-radius: 12px;
-}
-
-.status-name {
-    color: #667085;
-    font-size: 12px;
-    line-height: 1.6;
-}
-
-.status-value {
-    color: var(--dark-green);
-    font-size: 14px;
-    font-weight: 700;
-    margin-top: 6px;
-    line-height: 1.5;
-}
-
-.status-icon {
-    font-size: 23px;
-}
-
-/* RGB DISPLAY */
-
-.rgb-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 9px;
-    margin-top: 14px;
-}
-
-.rgb-box {
-    padding: 12px 7px;
-    background: white;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    text-align: center;
-}
-
-.rgb-box strong {
-    display: block;
-    font-size: 11px;
-    color: #667085;
-    margin-bottom: 6px;
-}
-
-.rgb-box span {
-    font-size: 17px;
-    font-weight: 800;
-    color: var(--dark-green);
-}
-
-/* PANDUAN KLASIFIKASI TCS3200 */
-
-.tcs-guide {
-    margin-top: 15px;
-    padding: 14px;
-    background: #f7faf8;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-}
-
-.tcs-guide h4 {
-    font-size: 12px;
-    margin-bottom: 12px;
-}
-
-.tcs-guide-item {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 9px 0;
-    border-bottom: 1px solid #e6edf0;
-}
-
-.tcs-guide-item:last-child {
-    border-bottom: none;
-    padding-bottom: 0;
-}
-
-.tcs-guide-item strong {
-    font-size: 11px;
-}
-
-.tcs-guide-item span {
-    font-size: 10px;
-    color: #667085;
-    line-height: 1.5;
-}
-
-.k0-text {
-    color: #166534;
-}
-
-.k1-text {
-    color: #92400e;
-}
-
-.k2-text {
-    color: #991b1b;
-}
-
-.tcs-info {
-    margin-top: 12px;
-    color: var(--muted);
-    font-size: 10px;
-    line-height: 1.6;
-}
-
-/* TABLE */
-
-.history-card {
-    margin-top: 16px;
-}
-
-.table-wrapper {
-    width: 100%;
-    overflow-x: auto;
-}
-
-table {
-    width: 100%;
-    border-collapse: collapse;
-    min-width: 1000px;
-}
-
-th {
-    background: #f5f9f6;
-    color: #667085;
-    font-size: 12px;
-    text-align: left;
-    padding: 14px;
-}
-
-td {
-    padding: 14px;
-    border-bottom: 1px solid #edf1f3;
-    font-size: 12px;
-    line-height: 1.5;
-}
-
-tbody tr:hover {
-    background: #f8fcf8;
-}
-
-.table-status {
-    font-weight: 700;
-    min-width: 230px;
-}
-
-/* FOOTER */
-
-.footer {
-    text-align: center;
-    color: #98a2b3;
-    font-size: 11px;
-    padding: 22px 10px;
-}
-
-/* RESPONSIVE */
-
-@media (max-width: 900px) {
-    .dashboard {
-        padding: 10px;
-    }
-
-    .navbar {
-        flex-wrap: wrap;
-        padding: 15px;
-    }
-
-    .nav-menu {
-        order: 3;
-        width: 100%;
-        justify-content: center;
-    }
-
-    .content-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .sensor-cards {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-    .hero {
-        min-height: 620px;
-    }
-
-    .hero-bottom {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-}
-
-@media (max-width: 480px) {
-    .brand h1 {
-        font-size: 17px;
-    }
-
-    .brand p {
-        font-size: 9px;
-    }
-
-    .brand-icon {
-        font-size: 28px;
-    }
-
-    .connection {
-        font-size: 10px;
-        padding: 8px 10px;
-    }
-
-    .hero-content {
-        padding: 14px;
-    }
-
-    .sensor-card {
-        padding: 13px;
-        min-height: 165px;
-    }
-
-    .sensor-value {
-        font-size: 21px;
-    }
-
-    .sensor-state {
-        font-size: 9px;
-    }
-
-    .hero-title h2 {
-        font-size: 24px;
-    }
-
-    .hero-title p {
-        font-size: 12px;
-    }
-
-    .hero-bottom {
-        left: 12px;
-        right: 12px;
-        bottom: 12px;
-        padding: 14px;
-    }
-
-    .card {
-        padding: 15px;
-    }
-
-    .chart-container {
-        height: 260px;
-    }
-}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>RubberGuard IoT - Smart Monitoring</title>
+
+    <link rel="icon" type="image/png" href="./favicon.png">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+
+        /* =====================================================
+           1. PENGATURAN DASAR
+           ===================================================== */
+
+        :root {
+            --green: #16803c;
+            --dark-green: #075c2a;
+            --light-green: #eaf7e9;
+            --background: #f1f6f8;
+            --text: #172033;
+            --muted: #7b8794;
+            --border: #e6edf0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: Inter, sans-serif;
+            background: var(--background);
+            color: var(--text);
+        }
+
+        .dashboard {
+            width: 100%;
+            max-width: 1500px;
+            margin: auto;
+            padding: 18px;
+        }
+
+
+        /* =====================================================
+           2. HEADER NAVIGASI
+           ===================================================== */
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 18px;
+
+            padding: 20px 24px;
+
+            background: white;
+            border-radius: 18px 18px 0 0;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .brand-icon {
+            font-size: 35px;
+        }
+
+        .brand h1 {
+            color: var(--green);
+            font-size: 21px;
+            font-weight: 800;
+        }
+
+        .brand p {
+            color: var(--muted);
+            font-size: 11px;
+            margin-top: 4px;
+        }
+
+        .nav-menu {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-menu a {
+            text-decoration: none;
+            color: #647084;
+            padding: 11px 17px;
+            border-radius: 25px;
+            font-size: 13px;
+            transition: 0.2s;
+        }
+
+        .nav-menu a:hover {
+            background: var(--light-green);
+            color: var(--green);
+        }
+
+        .nav-menu a.active {
+            background: var(--light-green);
+            color: var(--green);
+            font-weight: 700;
+        }
+
+        .connection {
+            display: inline-flex;
+            align-items: center;
+            white-space: nowrap;
+
+            background: var(--light-green);
+            color: var(--green);
+
+            padding: 10px 14px;
+            border-radius: 25px;
+            font-size: 12px;
+        }
+
+        .dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #45c65a;
+            margin-right: 7px;
+            flex-shrink: 0;
+        }
+
+
+        /* =====================================================
+           3. HERO SECTION
+           ===================================================== */
+
+        .hero {
+            position: relative;
+            min-height: auto;
+            overflow: hidden;
+            color: white;
+
+            background:
+                linear-gradient(
+                    90deg,
+                    rgba(4, 45, 20, 0.90),
+                    rgba(4, 45, 20, 0.55),
+                    rgba(4, 45, 20, 0.25)
+                ),
+                url("https://images.pexels.com/photos/10042307/pexels-photo-10042307.jpeg?auto=compress&cs=tinysrgb&w=1600");
+
+            background-size: cover;
+            background-position: center;
+        }
+
+        .hero-content {
+            padding: 30px 30px 22px;
+        }
+
+
+        /* =====================================================
+           4. KARTU SENSOR
+           ===================================================== */
+
+        .sensor-cards {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+
+            gap: 14px;
+            max-width: 970px;
+        }
+
+        .sensor-card {
+            min-width: 0;
+            min-height: 180px;
+
+            padding: 18px;
+
+            border-radius: 16px;
+
+            background: rgba(255,255,255,0.17);
+            border: 1px solid rgba(255,255,255,0.30);
+
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+
+            transition: transform 0.2s;
+        }
+
+        .sensor-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .sensor-icon {
+            font-size: 27px;
+            margin-bottom: 13px;
+        }
+
+        .sensor-label {
+            font-size: 12px;
+            margin-bottom: 8px;
+            line-height: 1.5;
+        }
+
+        .sensor-value {
+            font-size: 25px;
+            font-weight: 800;
+            margin-bottom: 8px;
+            line-height: 1.3;
+            overflow-wrap: anywhere;
+        }
+
+        .sensor-note {
+            font-size: 11px;
+            opacity: 0.85;
+            line-height: 1.5;
+        }
+
+
+        /* =====================================================
+           5. STATUS KARTU SENSOR
+           ===================================================== */
+
+        .sensor-state {
+            display: inline-block;
+
+            margin-top: 11px;
+            padding: 7px 10px;
+
+            border-radius: 20px;
+
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.2px;
+            line-height: 1.5;
+        }
+
+        .sensor-state.normal {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .sensor-state.waspada {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .sensor-state.bahaya,
+        .sensor-state.berisiko {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .sensor-state.info {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+
+        /* =====================================================
+           6. JUDUL HERO
+           ===================================================== */
+
+        .hero-title {
+            margin-top: 30px;
+            padding-bottom: 8px;
+        }
+
+        .hero-title h2 {
+            font-size: 35px;
+            font-weight: 800;
+            margin-bottom: 10px;
+            line-height: 1.25;
+        }
+
+        .hero-title p {
+            font-size: 15px;
+            line-height: 1.6;
+            opacity: 0.95;
+        }
+
+
+        /* =====================================================
+           7. PANEL STATUS KESELURUHAN
+           ===================================================== */
+
+        /*
+           Perbaikan utama:
+           Panel tidak lagi menggunakan position:absolute.
+           Panel sekarang mengikuti alur halaman sehingga
+           tidak menimpa judul maupun kartu sensor.
+        */
+
+        .hero-bottom {
+            position: relative;
+            left: auto;
+            right: auto;
+            bottom: auto;
+
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+
+            gap: 25px;
+
+            margin: 0 24px 24px;
+            padding: 21px 25px;
+
+            border-radius: 16px;
+
+            background: rgba(0,35,15,0.82);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+
+            border: 1px solid rgba(255,255,255,0.25);
+        }
+
+        .hero-bottom strong {
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .hero-bottom p {
+            font-size: 11px;
+            margin-top: 7px;
+            opacity: 0.90;
+            line-height: 1.6;
+        }
+
+        .hero-identity {
+            flex: 1;
+            min-width: 0;
+        }
+
+
+        /* =====================================================
+           8. STATUS KESELURUHAN
+           ===================================================== */
+
+        .overall-status {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+
+            gap: 8px;
+
+            flex: 1.2;
+            max-width: 650px;
+            min-width: 0;
+        }
+
+        .risk-badge {
+            display: inline-block;
+            width: fit-content;
+
+            padding: 9px 18px;
+
+            border-radius: 25px;
+
+            background: #e5e7eb;
+            color: #374151;
+
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .risk-badge.normal {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .risk-badge.waspada {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .risk-badge.berisiko,
+        .risk-badge.bahaya {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .risk-badge.info {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+
+        /* =====================================================
+           9. KONTEN DASHBOARD
+           ===================================================== */
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+
+            gap: 16px;
+            margin-top: 18px;
+
+            align-items: start;
+        }
+
+        .card {
+            min-width: 0;
+
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 18px;
+
+            padding: 22px;
+
+            box-shadow: 0 3px 12px rgba(20,50,70,0.04);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .card-header h3 {
+            font-size: 16px;
+            font-weight: 700;
+            line-height: 1.5;
+        }
+
+        .card-header p {
+            color: var(--muted);
+            font-size: 11px;
+            margin-top: 5px;
+            line-height: 1.6;
+        }
+
+        .badge {
+            background: var(--light-green);
+            color: var(--green);
+
+            padding: 8px 12px;
+            border-radius: 20px;
+
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+
+        /* =====================================================
+           10. GRAFIK
+           ===================================================== */
+
+        .chart-container {
+            width: 100%;
+            height: 300px;
+            position: relative;
+        }
+
+
+        /* =====================================================
+           11. PANEL KONDISI SENSOR
+           ===================================================== */
+
+        .status-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 13px;
+        }
+
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+
+            gap: 12px;
+
+            padding: 14px;
+
+            background: #f7faf8;
+            border-radius: 12px;
+        }
+
+        .status-item > div:first-child {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .status-name {
+            color: #667085;
+            font-size: 12px;
+            line-height: 1.7;
+            overflow-wrap: anywhere;
+        }
+
+        .status-value {
+            color: var(--dark-green);
+
+            font-size: 14px;
+            font-weight: 700;
+
+            margin-top: 6px;
+            margin-bottom: 4px;
+
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+
+        .status-icon {
+            font-size: 23px;
+            flex-shrink: 0;
+        }
+
+
+        /* =====================================================
+           12. TAMPILAN RGB
+           ===================================================== */
+
+        .rgb-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+
+            gap: 9px;
+            margin-top: 14px;
+        }
+
+        .rgb-box {
+            min-width: 0;
+
+            padding: 12px 7px;
+
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+
+            text-align: center;
+        }
+
+        .rgb-box strong {
+            display: block;
+
+            font-size: 11px;
+            color: #667085;
+
+            margin-bottom: 6px;
+        }
+
+        .rgb-box span {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--dark-green);
+
+            overflow-wrap: anywhere;
+        }
+
+
+        /* =====================================================
+           13. PANDUAN KLASIFIKASI WARNA DAUN
+           ===================================================== */
+
+        .tcs-guide {
+            margin-top: 15px;
+            padding: 15px;
+
+            background: #f7faf8;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+
+        .tcs-guide h4 {
+            font-size: 12px;
+            margin-bottom: 12px;
+        }
+
+        .tcs-guide-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+
+            padding: 11px 0;
+
+            border-bottom: 1px solid #e6edf0;
+        }
+
+        .tcs-guide-item:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .tcs-guide-item strong {
+            font-size: 11px;
+            line-height: 1.6;
+        }
+
+        .tcs-guide-item span {
+            font-size: 10px;
+            color: #667085;
+            line-height: 1.7;
+        }
+
+        .k0-text {
+            color: #166534;
+        }
+
+        .k1-text {
+            color: #92400e;
+        }
+
+        .k2-text {
+            color: #991b1b;
+        }
+
+        .tcs-info {
+            margin-top: 13px;
+
+            color: var(--muted);
+            font-size: 10px;
+            line-height: 1.7;
+
+            padding-top: 11px;
+            border-top: 1px solid #e6edf0;
+        }
+
+
+        /* =====================================================
+           14. TABEL RIWAYAT
+           ===================================================== */
+
+        .history-card {
+            margin-top: 16px;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1000px;
+        }
+
+        th {
+            background: #f5f9f6;
+            color: #667085;
+
+            font-size: 12px;
+            text-align: left;
+
+            padding: 14px;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 14px;
+
+            border-bottom: 1px solid #edf1f3;
+
+            font-size: 12px;
+            line-height: 1.5;
+            white-space: nowrap;
+        }
+
+        tbody tr:hover {
+            background: #f8fcf8;
+        }
+
+        .table-status {
+            font-weight: 700;
+            min-width: 200px;
+        }
+
+
+        /* =====================================================
+           15. TOMBOL DOWNLOAD
+           ===================================================== */
+
+        .download-button {
+            background: var(--light-green);
+            color: var(--green);
+
+            padding: 9px 14px;
+
+            border: none;
+            border-radius: 20px;
+
+            font-family: Inter, sans-serif;
+            font-size: 11px;
+            font-weight: 700;
+
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .download-button:hover {
+            background: #d5efd3;
+            transform: translateY(-1px);
+        }
+
+
+        /* =====================================================
+           16. FOOTER
+           ===================================================== */
+
+        .footer {
+            text-align: center;
+
+            color: #98a2b3;
+            font-size: 11px;
+
+            padding: 22px 10px;
+            line-height: 1.7;
+        }
+
+
+        /* =====================================================
+           17. RESPONSIVE TABLET
+           ===================================================== */
+
+        @media (max-width: 1000px) {
+
+            .dashboard {
+                padding: 12px;
+            }
+
+            .navbar {
+                flex-wrap: wrap;
+                padding: 17px;
+            }
+
+            .nav-menu {
+                order: 3;
+                width: 100%;
+                justify-content: center;
+            }
+
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .sensor-cards {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                max-width: 650px;
+            }
+
+            .hero-bottom {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .overall-status {
+                max-width: 100%;
+                width: 100%;
+            }
+
+        }
+
+
+        /* =====================================================
+           18. RESPONSIVE HP
+           ===================================================== */
+
+        @media (max-width: 600px) {
+
+            .dashboard {
+                padding: 8px;
+            }
+
+            .navbar {
+                padding: 14px;
+                gap: 12px;
+            }
+
+            .brand {
+                gap: 8px;
+            }
+
+            .brand h1 {
+                font-size: 17px;
+            }
+
+            .brand p {
+                font-size: 9px;
+            }
+
+            .brand-icon {
+                font-size: 28px;
+            }
+
+            .connection {
+                font-size: 10px;
+                padding: 8px 10px;
+            }
+
+            .nav-menu {
+                gap: 4px;
+            }
+
+            .nav-menu a {
+                padding: 9px 12px;
+                font-size: 11px;
+            }
+
+            .hero-content {
+                padding: 15px;
+            }
+
+            .sensor-cards {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 9px;
+            }
+
+            .sensor-card {
+                min-height: 165px;
+                padding: 13px;
+            }
+
+            .sensor-icon {
+                font-size: 23px;
+                margin-bottom: 9px;
+            }
+
+            .sensor-label {
+                font-size: 10px;
+            }
+
+            .sensor-value {
+                font-size: 19px;
+            }
+
+            .sensor-note {
+                font-size: 9px;
+            }
+
+            .sensor-state {
+                font-size: 9px;
+                padding: 6px 8px;
+            }
+
+            .hero-title {
+                margin-top: 23px;
+            }
+
+            .hero-title h2 {
+                font-size: 24px;
+            }
+
+            .hero-title p {
+                font-size: 11px;
+            }
+
+            .hero-bottom {
+                margin: 0 12px 12px;
+                padding: 15px;
+                gap: 16px;
+            }
+
+            .hero-bottom strong {
+                font-size: 12px;
+            }
+
+            .hero-bottom p {
+                font-size: 10px;
+            }
+
+            .risk-badge {
+                font-size: 12px;
+                padding: 8px 15px;
+            }
+
+            .card {
+                padding: 15px;
+                border-radius: 14px;
+            }
+
+            .card-header {
+                align-items: flex-start;
+            }
+
+            .card-header h3 {
+                font-size: 14px;
+            }
+
+            .card-header p {
+                font-size: 10px;
+            }
+
+            .chart-container {
+                height: 260px;
+            }
+
+            .status-item {
+                padding: 12px;
+            }
+
+            .status-name {
+                font-size: 11px;
+            }
+
+            .status-value {
+                font-size: 13px;
+            }
+
+            .rgb-box span {
+                font-size: 14px;
+            }
+
+            .download-button {
+                font-size: 10px;
+                padding: 8px 10px;
+            }
+
+        }
+
+
+        /* =====================================================
+           19. RESPONSIVE HP KECIL
+           ===================================================== */
+
+        @media (max-width: 360px) {
+
+            .brand h1 {
+                font-size: 15px;
+            }
+
+            .connection {
+                font-size: 9px;
+            }
+
+            .sensor-card {
+                padding: 10px;
+            }
+
+            .sensor-value {
+                font-size: 17px;
+            }
+
+            .sensor-state {
+                font-size: 8px;
+            }
+
+            .hero-title h2 {
+                font-size: 21px;
+            }
+
+            .nav-menu a {
+                padding: 8px 9px;
+                font-size: 10px;
+            }
+
+        }
+
+    </style>
+
 </head>
+
 
 <body>
 
 <div class="dashboard">
 
-    <!-- HEADER -->
+
+    <!-- =================================================
+         HEADER
+         ================================================= -->
+
     <header class="navbar">
 
         <div class="brand">
+
             <div class="brand-icon">🌿</div>
+
             <div>
                 <h1>RubberGuard IoT</h1>
-                <p>Smart Monitoring for Healthy Rubber Plantation</p>
+
+                <p>
+                    Smart Monitoring for Healthy Rubber Plantation
+                </p>
             </div>
+
         </div>
 
+
         <nav class="nav-menu">
-            <a href="./" class="active">Dashboard</a>
-            <a href="#grafik">Analytics</a>
-            <a href="#sensor">Sensor</a>
+
+            <a href="./" class="active">
+                Dashboard
+            </a>
+
+            <a href="#grafik">
+                Analytics
+            </a>
+
+            <a href="#sensor">
+                Sensor
+            </a>
+
         </nav>
 
+
         <div class="connection">
+
             <span class="dot"></span>
-            <span id="connectionStatus">Menghubungkan...</span>
+
+            <span id="connectionStatus">
+                Menghubungkan...
+            </span>
+
         </div>
 
     </header>
 
-    <!-- HERO -->
+
+
+    <!-- =================================================
+         HERO DASHBOARD
+         ================================================= -->
+
     <section class="hero">
+
+
+        <!-- KARTU SENSOR -->
 
         <div class="hero-content">
 
             <div class="sensor-cards">
 
-                <div class="sensor-card">
-                    <div class="sensor-icon">🌡️</div>
-                    <div class="sensor-label">Suhu Udara</div>
-                    <div class="sensor-value" id="suhu">-- °C</div>
-                    <div class="sensor-note">Sensor DHT22</div>
-                    <div class="sensor-state info" id="suhuKondisi">Menunggu data...</div>
-                </div>
+
+                <!-- SENSOR SUHU -->
 
                 <div class="sensor-card">
-                    <div class="sensor-icon">💧</div>
-                    <div class="sensor-label">Kelembapan Udara</div>
-                    <div class="sensor-value" id="kelembapanUdara">-- %</div>
-                    <div class="sensor-note">Sensor DHT22</div>
-                    <div class="sensor-state info" id="udaraKondisi">Menunggu data...</div>
+
+                    <div class="sensor-icon">
+                        🌡️
+                    </div>
+
+                    <div class="sensor-label">
+                        Suhu Udara
+                    </div>
+
+                    <div class="sensor-value" id="suhu">
+                        -- °C
+                    </div>
+
+                    <div class="sensor-note">
+                        Sensor DHT22
+                    </div>
+
+                    <div class="sensor-state info" id="suhuKondisi">
+                        Menunggu data...
+                    </div>
+
                 </div>
 
-                <div class="sensor-card">
-                    <div class="sensor-icon">🌱</div>
-                    <div class="sensor-label">Kelembapan Tanah</div>
-                    <div class="sensor-value" id="kelembapanTanah">-- %</div>
-                    <div class="sensor-note">Soil Moisture</div>
-                    <div class="sensor-state info" id="tanahKondisi">Menunggu data...</div>
-                </div>
+
+
+                <!-- SENSOR KELEMBAPAN UDARA -->
 
                 <div class="sensor-card">
-                    <div class="sensor-icon">🍃</div>
-                    <div class="sensor-label">Sensor Warna Daun</div>
-                    <div class="sensor-value" id="tcs3200">RGB</div>
-                    <div class="sensor-note">Sensor Warna TCS3200</div>
-                    <div class="sensor-state info" id="tcsKondisi">Menunggu data...</div>
+
+                    <div class="sensor-icon">
+                        💧
+                    </div>
+
+                    <div class="sensor-label">
+                        Kelembapan Udara
+                    </div>
+
+                    <div class="sensor-value" id="kelembapanUdara">
+                        -- %
+                    </div>
+
+                    <div class="sensor-note">
+                        Sensor DHT22
+                    </div>
+
+                    <div class="sensor-state info" id="udaraKondisi">
+                        Menunggu data...
+                    </div>
+
                 </div>
+
+
+
+                <!-- SENSOR KELEMBAPAN TANAH -->
+
+                <div class="sensor-card">
+
+                    <div class="sensor-icon">
+                        🌱
+                    </div>
+
+                    <div class="sensor-label">
+                        Kelembapan Tanah
+                    </div>
+
+                    <div class="sensor-value" id="kelembapanTanah">
+                        -- %
+                    </div>
+
+                    <div class="sensor-note">
+                        Soil Moisture
+                    </div>
+
+                    <div class="sensor-state info" id="tanahKondisi">
+                        Menunggu data...
+                    </div>
+
+                </div>
+
+
+
+                <!-- SENSOR WARNA DAUN -->
+
+                <div class="sensor-card">
+
+                    <div class="sensor-icon">
+                        🍃
+                    </div>
+
+                    <div class="sensor-label">
+                        Sensor Warna Daun
+                    </div>
+
+                    <div class="sensor-value" id="tcs3200">
+                        Menunggu data
+                    </div>
+
+                    <div class="sensor-note">
+                        Sensor Warna TCS3200
+                    </div>
+
+                    <div class="sensor-state info" id="tcsKondisi">
+                        Menunggu data...
+                    </div>
+
+                </div>
+
 
             </div>
 
+
+
+            <!-- JUDUL DASHBOARD -->
+
             <div class="hero-title">
-                <h2>🌳 RubberGuard IoT</h2>
-                <p>Sistem Monitoring Lingkungan dan Deteksi Dini Jamur Pohon Karet</p>
+
+                <h2>
+                    🌳 RubberGuard IoT
+                </h2>
+
+                <p>
+                    Sistem Monitoring Lingkungan dan Deteksi Dini Jamur Pohon Karet
+                </p>
+
             </div>
 
         </div>
 
+
+
+        <!-- =================================================
+             STATUS KESELURUHAN
+             ================================================= -->
+
         <div class="hero-bottom">
 
-            <div>
-                <strong>🌳 Monitoring Pohon Karet</strong>
-                <p>Prototype IoT · Satu Node Sensor</p>
+
+            <div class="hero-identity">
+
+                <strong>
+                    🌳 Monitoring Pohon Karet
+                </strong>
+
+                <p>
+                    Prototype IoT · Satu Node Sensor
+                </p>
+
             </div>
 
-            <div class="overall-status">
-                <strong>🌿 STATUS KESELURUHAN LINGKUNGAN</strong>
 
-                <span class="risk-badge" id="statusRisiko">
+
+            <div class="overall-status">
+
+                <strong>
+                    🌿 STATUS KESELURUHAN LINGKUNGAN
+                </strong>
+
+                <span class="risk-badge info" id="statusRisiko">
                     Menunggu data...
                 </span>
 
@@ -694,74 +1213,175 @@ tbody tr:hover {
                 <p id="lastUpdate">
                     Menunggu pembaruan data...
                 </p>
+
             </div>
+
 
         </div>
 
     </section>
 
-    <!-- GRAFIK DAN PANEL SENSOR -->
+
+
+    <!-- =================================================
+         GRAFIK DAN PANEL KONDISI SENSOR
+         ================================================= -->
+
     <section class="content-grid" id="grafik">
+
+
+        <!-- GRAFIK SENSOR -->
 
         <div class="card">
 
             <div class="card-header">
+
                 <div>
-                    <h3>🌿 Tren Sensor Lingkungan</h3>
-                    <p>Tren suhu, kelembapan udara, dan kelembapan tanah dari Supabase</p>
+
+                    <h3>
+                        🌿 Tren Sensor Lingkungan
+                    </h3>
+
+                    <p>
+                        Tren suhu, kelembapan udara, dan kelembapan tanah dari Supabase
+                    </p>
+
                 </div>
-                <span class="badge">Data Sensor</span>
+
+                <span class="badge">
+                    Data Sensor
+                </span>
+
             </div>
 
+
             <div class="chart-container">
+
                 <canvas id="sensorChart"></canvas>
+
             </div>
 
         </div>
 
+
+
+        <!-- PANEL KONDISI SENSOR -->
+
         <div class="card" id="sensor">
 
             <div class="card-header">
+
                 <div>
-                    <h3>📊 Kondisi Sensor</h3>
-                    <p>Pembacaan terbaru perangkat</p>
+
+                    <h3>
+                        📊 Kondisi Sensor
+                    </h3>
+
+                    <p>
+                        Pembacaan terbaru perangkat
+                    </p>
+
                 </div>
+
             </div>
+
 
             <div class="status-panel">
 
+
+                <!-- DETAIL SUHU -->
+
                 <div class="status-item">
+
                     <div>
-                        <div class="status-name">Suhu Udara</div>
-                        <div class="status-value" id="suhuStatus">--</div>
-                        <div class="status-name" id="suhuStatusDetail">Menunggu data...</div>
+
+                        <div class="status-name">
+                            Suhu Udara
+                        </div>
+
+                        <div class="status-value" id="suhuStatus">
+                            --
+                        </div>
+
+                        <div class="status-name" id="suhuStatusDetail">
+                            Menunggu data...
+                        </div>
+
                     </div>
-                    <div class="status-icon">🌡️</div>
+
+                    <div class="status-icon">
+                        🌡️
+                    </div>
+
                 </div>
 
+
+
+                <!-- DETAIL KELEMBAPAN UDARA -->
+
                 <div class="status-item">
+
                     <div>
-                        <div class="status-name">Kelembapan Udara</div>
-                        <div class="status-value" id="udaraStatus">--</div>
-                        <div class="status-name" id="udaraStatusDetail">Menunggu data...</div>
+
+                        <div class="status-name">
+                            Kelembapan Udara
+                        </div>
+
+                        <div class="status-value" id="udaraStatus">
+                            --
+                        </div>
+
+                        <div class="status-name" id="udaraStatusDetail">
+                            Menunggu data...
+                        </div>
+
                     </div>
-                    <div class="status-icon">💧</div>
+
+                    <div class="status-icon">
+                        💧
+                    </div>
+
                 </div>
 
+
+
+                <!-- DETAIL KELEMBAPAN TANAH -->
+
                 <div class="status-item">
+
                     <div>
-                        <div class="status-name">Kelembapan Tanah</div>
-                        <div class="status-value" id="tanahStatus">--</div>
-                        <div class="status-name" id="tanahStatusDetail">Menunggu data...</div>
+
+                        <div class="status-name">
+                            Kelembapan Tanah
+                        </div>
+
+                        <div class="status-value" id="tanahStatus">
+                            --
+                        </div>
+
+                        <div class="status-name" id="tanahStatusDetail">
+                            Menunggu data...
+                        </div>
+
                     </div>
-                    <div class="status-icon">🌱</div>
+
+                    <div class="status-icon">
+                        🌱
+                    </div>
+
                 </div>
 
-                <!-- TCS3200 -->
-                <div class="status-item">
-                    <div style="flex:1">
 
-                        <div class="status-name">Pemeriksaan Warna Daun - TCS3200</div>
+
+                <!-- DETAIL SENSOR WARNA DAUN -->
+
+                <div class="status-item">
+
+                    <div style="flex:1; min-width:0;">
+
+                        <div class="status-name">
+                            Pemeriksaan Warna Daun - TCS3200
+                        </div>
 
                         <div class="status-value" id="tcsStatusDetail">
                             Menunggu data...
@@ -771,123 +1391,232 @@ tbody tr:hover {
                             Menunggu pembacaan warna daun.
                         </div>
 
+
+                        <!-- NILAI RGB -->
+
                         <div class="rgb-grid">
 
                             <div class="rgb-box">
-                                <strong>RED</strong>
-                                <span id="tcsRed">--</span>
+
+                                <strong>
+                                    RED
+                                </strong>
+
+                                <span id="tcsRed">
+                                    --
+                                </span>
+
                             </div>
 
-                            <div class="rgb-box">
-                                <strong>GREEN</strong>
-                                <span id="tcsGreen">--</span>
-                            </div>
 
                             <div class="rgb-box">
-                                <strong>BLUE</strong>
-                                <span id="tcsBlue">--</span>
+
+                                <strong>
+                                    GREEN
+                                </strong>
+
+                                <span id="tcsGreen">
+                                    --
+                                </span>
+
+                            </div>
+
+
+                            <div class="rgb-box">
+
+                                <strong>
+                                    BLUE
+                                </strong>
+
+                                <span id="tcsBlue">
+                                    --
+                                </span>
+
                             </div>
 
                         </div>
 
                     </div>
 
-                    <div class="status-icon">🍃</div>
+
+                    <div class="status-icon">
+                        🍃
+                    </div>
+
                 </div>
+
 
             </div>
 
-            <!-- PANDUAN KLASIFIKASI -->
+
+
+            <!-- =================================================
+                 PANDUAN KLASIFIKASI WARNA DAUN
+                 ================================================= -->
+
             <div class="tcs-guide">
 
-                <h4>📋 Klasifikasi Warna Daun</h4>
+                <h4>
+                    📋 Klasifikasi Warna Daun
+                </h4>
+
 
                 <div class="tcs-guide-item">
+
                     <strong class="k0-text">
-                        K0 | Warna Daun Sesuai Acuan
+                        Sesuai Acuan
                     </strong>
+
                     <span>
                         Karakteristik warna daun berada dalam rentang referensi daun sehat.
                     </span>
+
                 </div>
 
+
                 <div class="tcs-guide-item">
+
                     <strong class="k1-text">
-                        K1 | Perubahan Warna Terdeteksi
+                        Perubahan Warna Terdeteksi
                     </strong>
+
                     <span>
                         Terdapat perbedaan karakteristik warna daun dibandingkan dengan rentang acuan.
                     </span>
+
                 </div>
 
+
                 <div class="tcs-guide-item">
+
                     <strong class="k2-text">
-                        K2 | Penyimpangan Warna Signifikan
+                        Penyimpangan Warna Tinggi
                     </strong>
+
                     <span>
                         Perbedaan karakteristik warna daun cukup besar dari rentang acuan.
                     </span>
+
                 </div>
 
+
                 <div class="tcs-info">
+
                     Hasil pembacaan TCS3200 merupakan indikator awal perubahan karakteristik warna daun dan memerlukan pemeriksaan lebih lanjut. Hasil ini bukan diagnosis pasti penyakit JAP.
+
                 </div>
 
             </div>
 
+
         </div>
+
 
     </section>
 
-    <!-- RIWAYAT SENSOR -->
+
+
+    <!-- =================================================
+         RIWAYAT DATA SENSOR
+         ================================================= -->
+
     <section class="card history-card">
 
+
         <div class="card-header">
+
             <div>
-                <h3>📋 Riwayat Data Sensor</h3>
-                <p>Riwayat pembacaan sensor yang tersimpan di Supabase</p>
+
+                <h3>
+                    📋 Riwayat Data Sensor
+                </h3>
+
+                <p>
+                    Riwayat pembacaan sensor yang tersimpan di Supabase
+                </p>
+
             </div>
 
-            <button id="downloadCSV" class="badge"
-                style="border:none; cursor:pointer; font-family:Inter,sans-serif;">
+
+            <button
+                id="downloadCSV"
+                class="download-button"
+                type="button"
+            >
                 ⬇ Download CSV
             </button>
+
         </div>
 
+
+
         <div class="table-wrapper">
+
             <table>
 
                 <thead>
+
                     <tr>
+
                         <th>Waktu</th>
+
                         <th>Suhu (°C)</th>
+
                         <th>Kelembapan Udara (%)</th>
+
                         <th>Kelembapan Tanah (%)</th>
+
                         <th>Red</th>
+
                         <th>Green</th>
+
                         <th>Blue</th>
-                        <th>Status TCS3200</th>
+
+                        <th>Hasil Pemeriksaan Warna Daun</th>
+
                     </tr>
+
                 </thead>
 
+
                 <tbody id="historyTable">
+
                     <tr>
-                        <td colspan="8">Menunggu data...</td>
+                        <td colspan="8">
+                            Menunggu data...
+                        </td>
                     </tr>
+
                 </tbody>
 
             </table>
+
         </div>
+
 
     </section>
 
+
+
+    <!-- =================================================
+         FOOTER
+         ================================================= -->
+
     <footer class="footer">
+
         RubberGuard IoT · Monitoring Lingkungan dan Pemeriksaan Warna Daun Pohon Karet
+
     </footer>
+
 
 </div>
 
-<script src="./app.js?v=6"></script>
+
+<!-- =====================================================
+     JAVASCRIPT DASHBOARD
+     ===================================================== -->
+
+<script src="./app.js?v=7"></script>
 
 </body>
 </html>
